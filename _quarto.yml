@@ -3,7 +3,7 @@ project:
 
 website:
   description: "Matthew Russell"
-  site-url: https://your-website-url.example.com # you must change this appropriately for RSS feeds to work properly
+  site-url: https://matt-russell-code.github.io/MatthewRussell/ # you must change this appropriately for RSS feeds to work properly
   title: "Matthew Russell"
   navbar:
     right:
