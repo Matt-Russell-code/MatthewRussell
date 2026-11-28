@@ -1,0 +1,22 @@
+project:
+  type: website
+
+website:
+  description: "Matthew Russell"
+  site-url: https://your-website-url.example.com # you must change this appropriately for RSS feeds to work properly
+  title: "Matthew Russell"
+  navbar:
+    right:
+      - about.qmd
+      - icon: github
+        href: https://github.com/Matt-Russell-code
+      
+format:
+  html:
+    theme:
+      - lux
+      - brand
+    css: styles.css
+
+
+
