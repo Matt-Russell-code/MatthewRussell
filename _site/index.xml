@@ -6,31 +6,259 @@
       version="2.0">
 <channel>
 <title>Matthew Russell</title>
-<link>https://your-website-url.example.com/</link>
-<atom:link href="https://your-website-url.example.com/index.xml" rel="self" type="application/rss+xml"/>
+<link>https://matt-russell-code.github.io/MatthewRussell/</link>
+<atom:link href="https://matt-russell-code.github.io/MatthewRussell/index.xml" rel="self" type="application/rss+xml"/>
 <description>Matthew Russell</description>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Tue, 24 Nov 2026 22:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sat, 28 Nov 2026 22:00:00 GMT</lastBuildDate>
 <item>
-  <title>Welcome To My Blog</title>
-  <dc:creator>Tristan O&#39;Malley</dc:creator>
-  <link>https://your-website-url.example.com/posts/welcome/</link>
+  <title>ML Real Fast Part 1: Linear Methods</title>
+  <dc:creator>Matthew Russell</dc:creator>
+  <link>https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-1/</link>
   <description><![CDATA[ 
 
 
 
 
 
-<p>This is the first post in a Quarto blog. Welcome!</p>
-<p><img src="https://your-website-url.example.com/posts/welcome/thumbnail.jpg" class="img-fluid"></p>
-<p>Since this post doesn’t specify an explicit <code>image</code>, the first image in the post will be used in the listing page of posts.</p>
+<section id="whats-this-about-anyway" class="level2">
+<h2 class="anchored" data-anchor-id="whats-this-about-anyway">Whats this about anyway?</h2>
+<p>This is the first in a series of posts where I go through foundational concepts in machine learning and show how to implement these from scratch in Python. The goal of this is go over some of the core concepts underpining machine learning while also giving some rigorous understanding of how these methods works.</p>
+<p>Why implement models from scratch when libraries can do this for you? Well, nothing gives you greater confidence about your understanding of these models than knowing that you can do this. Its very easy to just take a bunch of libraries and throw out a model that you do not full understand. In my experience, nothing give you more confidence than knowing <strong>EXACTLY</strong> how your model works. When you encounter catastrophies in your coding and ML experience (you will encounter catastrophies), you will have the knowledge that you have done something much more complicated in the past and this will help you persevere. Its also pretty fun.</p>
+<p>I assume that you know a little bit about python but nothing about machine learning or statistical learning. Probably a first year university course in statistics would help, but is not required.</p>
+<p>There are some important fundamentals to understand in ML but what if you don’t know about any models at all? For this reason the first part here is one of the first methods you should learn, linear regression.</p>
+</section>
+<section id="in-the-begining" class="level2">
+<h2 class="anchored" data-anchor-id="in-the-begining">In the begining…</h2>
+<p>If you were going to try model something how would you do it? Well, people often apply linear methods to get an estimate of some number. I am sure you do this too. Linear in this case means multiply a number (your data) by another number that you have come up with based on some knowledge(which we call a parameters).</p>
+<p>Examples of this? Often we look at a companies revenue and we may need to estimate what its revenue is for the next five years. A common, and sort of defensible guess, is working out what revenue growth was the past five years and working out the average growth rate each year. Lets say it is 10% growth on revenue each year. Our process could be : multiply this years revenue to by 10% to get next years revenue estimate. Then take that estimate and multiply by 10% to get year two revenue, and so on. This is a linear method.</p>
+<p>What is useful is taking the above approach and adapting it to build a method that takes data (referred to as predictors) multiply them by parameters (like the average growth rate example), to get an estimate (oftern referred to as the target variable). Statisticians came up with such a method ages ago called linear regression</p>
+</section>
+<section id="linear-regression" class="level2">
+<h2 class="anchored" data-anchor-id="linear-regression">Linear regression</h2>
+<p>Lets say we have a variable we want to estimate some number or variable called <img src="https://latex.codecogs.com/png.latex?y"> and we have another variable called <img src="https://latex.codecogs.com/png.latex?x">. When I say variable, imagine columns of data in a table. Column <img src="https://latex.codecogs.com/png.latex?y"> is the target we want to estimate and <img src="https://latex.codecogs.com/png.latex?x"> is the adjacent column, and each row is an observation. To make this more concrete lets say <img src="https://latex.codecogs.com/png.latex?y"> is a say a persons wage, and <img src="https://latex.codecogs.com/png.latex?x"> is that persons average high school grade, and the broader problem at hand is that we want to estimate how much a person will earn based on what their final grade at high school was. So at the outset of this problem we have a data set of people, and for each person we have their current wage and their high school average.</p>
+<p>With the above information, one way you may theorise you could estimate <img src="https://latex.codecogs.com/png.latex?y"> for a future data set where you <em>only</em> have <img src="https://latex.codecogs.com/png.latex?x"> is,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ay%20=%20%5Cbeta%20x.%0A"></p>
+<p>That is, <img src="https://latex.codecogs.com/png.latex?y"> is equal to <img src="https://latex.codecogs.com/png.latex?x"> times a parameter <img src="https://latex.codecogs.com/png.latex?%5Cbeta">. Our job is estimate <img src="https://latex.codecogs.com/png.latex?%5Cbeta">.</p>
+<p>But wait, something is missing. Notice that this is the formula of a straight line? Lets say x is between 0 to 100 for simplicity and <img src="https://latex.codecogs.com/png.latex?%5Cbeta"> is 3. See this for yourself in the below code and plot.</p>
+<div id="bfc6782f" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> matplotlib.pyplot <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> plt</span>
+<span id="cb1-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> numpy <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> np</span>
+<span id="cb1-3"></span>
+<span id="cb1-4">x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.arange(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)</span>
+<span id="cb1-5">y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> x<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span></span>
+<span id="cb1-6"></span>
+<span id="cb1-7">plt.plot(x,y)</span>
+<span id="cb1-8">plt.axhline(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>)</span>
+<span id="cb1-9">plt.axvline(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-1/index_files/figure-html/cell-2-output-1.png" width="563" height="412" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>So this first guess is a straight line, and thats fine I suppose, but this won’t turn out to be a very good model. This is because our line only has one degree of freedom. It can rotate around the space but its very limited at this stage. For this reason lets add one more parameter at this that allows our straight line model to have a constaint so that it can go up or down. This would look like,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ay%20=%20%5Cbeta_0%20+%20%5Cbeta_1%20x.%0A"></p>
+<p>Now we have added another parameter called <img src="https://latex.codecogs.com/png.latex?%5Cbeta_0"> that will allow our model to have a constant so that it does not have to go strictly through zero. Now our model looks like the following, shown in the below code.</p>
+<div id="3dcef941" class="cell" data-execution_count="17">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1">x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.arange(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)</span>
+<span id="cb2-2">y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> x<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">50</span></span>
+<span id="cb2-3">plt.plot(x,y)</span>
+<span id="cb2-4">plt.axhline(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>)</span>
+<span id="cb2-5">plt.axvline(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-1/index_files/figure-html/cell-3-output-1.png" width="563" height="412" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Now our model is much more flexible. Our job is now to come up with the values for <img src="https://latex.codecogs.com/png.latex?%5Cbeta_0"> and <img src="https://latex.codecogs.com/png.latex?%5Cbeta_1">.</p>
+<p>This is the basis of linear regression. In effect linear regression is taking some data (predictor variables), finding a suitable parameters and applying them to that data to estimate a predictor variable.</p>
+<p>But how do you estimate <img src="https://latex.codecogs.com/png.latex?%5Cbeta_0"> and <img src="https://latex.codecogs.com/png.latex?%5Cbeta_1">? A common method is called minimising the sum of the square errors. The error is the difference between the estimate <img src="https://latex.codecogs.com/png.latex?y"> and the actual <img src="https://latex.codecogs.com/png.latex?y">. the estimate <img src="https://latex.codecogs.com/png.latex?y"> is usually referred to as <img src="https://latex.codecogs.com/png.latex?%5Chat%7By%7D"> (in words “y-hat”).</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Aerror%20=%20y%20-%20%5Chat%7By%7D%0A"></p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Ctext%7Bsum%20of%20squared%20errors%7D%20=%20%5Csum%20(y%20-%20%5Chat%7By%7D)%5E2%0A"></p>
+<p>Why do this? Well the job of this model is to predict <img src="https://latex.codecogs.com/png.latex?y">. To do that we align our criteria for finding the paramters with minimising how far off <img src="https://latex.codecogs.com/png.latex?%5Chat%7By%7D"> is from <img src="https://latex.codecogs.com/png.latex?y">.</p>
+<p>Why square the error? Sometimes you will overpredict <img src="https://latex.codecogs.com/png.latex?y"> or under predict <img src="https://latex.codecogs.com/png.latex?y">. This means that the error will be negative or positive sometimes. When you sum these all together the negatives can counteract the positives and lead you to determining a much lower sum of errors had you not squared it. Squaring it removes this worry, as all the squared errors will be positive and thus give a better indicator of how far off your parameters are.</p>
+<p>Lets prove that this works. For arguments sake, lets say that the process that describes <img src="https://latex.codecogs.com/png.latex?y"> is</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ay%20=%203x%0A"></p>
+<p>So <img src="https://latex.codecogs.com/png.latex?%5Cbeta_1"> 3 and for the sake of argument <img src="https://latex.codecogs.com/png.latex?%5Cbeta"> is not applicable. Remember that in the wild you will never ever know what the true value of <img src="https://latex.codecogs.com/png.latex?%5Cbeta_0"> or <img src="https://latex.codecogs.com/png.latex?%5Cbeta_1"> is. This is just an example to prove the point. I am being explicit about this as I do not want to cause confusion.</p>
+<div id="53abac2b" class="cell" data-execution_count="23">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1">x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.arange(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)</span>
+<span id="cb3-2">y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> x<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span></span>
+<span id="cb3-3"></span>
+<span id="cb3-4">beta_hats <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.arange(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>,<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.005</span>)</span>
+<span id="cb3-5">sse <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> []</span>
+<span id="cb3-6"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> beta <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> beta_hats:</span>
+<span id="cb3-7">    yhat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> beta <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> x </span>
+<span id="cb3-8">    error <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> yhat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> y</span>
+<span id="cb3-9">    sum_error_sq <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sum</span>(error<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)</span>
+<span id="cb3-10">    sse.append(sum_error_sq)</span>
+<span id="cb3-11"></span>
+<span id="cb3-12">plt.plot(beta_hats,sse)</span>
+<span id="cb3-13">plt.xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Beta"</span>)</span>
+<span id="cb3-14">plt.ylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Sum of squared errors"</span>)</span>
+<span id="cb3-15">plt.axhline(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>)</span>
+<span id="cb3-16">plt.axvline(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-1/index_files/figure-html/cell-4-output-1.png" width="566" height="447" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Notice that in the above graph the squared error is minimised where <img src="https://latex.codecogs.com/png.latex?%5Cbeta_1"> = 3. Hooray! minimising the sum of squares allowed us to recover the parameter that determines <img src="https://latex.codecogs.com/png.latex?y">.</p>
+</section>
+<section id="simple-linear-regression-multiple-linear-regression-and-estimating-models-more-generally" class="level2">
+<h2 class="anchored" data-anchor-id="simple-linear-regression-multiple-linear-regression-and-estimating-models-more-generally">Simple linear regression, multiple linear regression, and estimating models more generally</h2>
 
 
+</section>
 
  ]]></description>
-  <category>news</category>
-  <guid>https://your-website-url.example.com/posts/welcome/</guid>
-  <pubDate>Tue, 24 Nov 2026 22:00:00 GMT</pubDate>
+  <category>Python</category>
+  <category>MLREALFAST</category>
+  <category>First Principles</category>
+  <guid>https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-1/</guid>
+  <pubDate>Sat, 28 Nov 2026 22:00:00 GMT</pubDate>
 </item>
 </channel>
 </rss>

@@ -1,23 +1,51 @@
 [
   {
-    "objectID": "posts/welcome/index.html",
-    "href": "posts/welcome/index.html",
-    "title": "Welcome To My Blog",
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Projects",
     "section": "",
-    "text": "This is the first post in a Quarto blog. Welcome!\n\nSince this post doesn’t specify an explicit image, the first image in the post will be used in the listing page of posts."
+    "text": "ML Real Fast Part 1: Linear Methods\n\n\n\nPython\n\nMLREALFAST\n\nFirst Principles\n\n\n\n\nAn introduction to linear methods from an ML perspective.\n\n\n\n\n\n\nNov 29, 2026\n\n\nMatthew Russell\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "about.html",
     "href": "about.html",
     "title": "About",
     "section": "",
-    "text": "About this blog"
+    "text": "Hi! I’m Matthew. I am a data science and economics researcher from Johannesburg, currently pursuing my Masters.\nI use this website to explore statistics, economics and machine learning, with an emphasis on understanding methods from first principles. Writing about these topics is as much an exercise in learning as it is in teaching.\nI have experience in economics consulting and applying data science to solve real world problems for clients. My interests primarily lie in spatial models, machine learning and their application to economic problems."
   },
   {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "personal projects",
+    "objectID": "posts/ml-real-fast-1/index.html",
+    "href": "posts/ml-real-fast-1/index.html",
+    "title": "ML Real Fast Part 1: Linear Methods",
     "section": "",
-    "text": "Welcome To My Blog\n\n\n\nnews\n\n\n\n\n\n\n\n\n\n\n\nNov 25, 2026\n\n\nTristan O’Malley\n\n\n\n\n\nNo matching items"
+    "text": "This is the first in a series of posts where I go through foundational concepts in machine learning and show how to implement these from scratch in Python. The goal of this is go over some of the core concepts underpining machine learning while also giving some rigorous understanding of how these methods works.\nWhy implement models from scratch when libraries can do this for you? Well, nothing gives you greater confidence about your understanding of these models than knowing that you can do this. Its very easy to just take a bunch of libraries and throw out a model that you do not full understand. In my experience, nothing give you more confidence than knowing EXACTLY how your model works. When you encounter catastrophies in your coding and ML experience (you will encounter catastrophies), you will have the knowledge that you have done something much more complicated in the past and this will help you persevere. Its also pretty fun.\nI assume that you know a little bit about python but nothing about machine learning or statistical learning. Probably a first year university course in statistics would help, but is not required.\nThere are some important fundamentals to understand in ML but what if you don’t know about any models at all? For this reason the first part here is one of the first methods you should learn, linear regression."
+  },
+  {
+    "objectID": "posts/ml-real-fast-1/index.html#whats-this-about-anyway",
+    "href": "posts/ml-real-fast-1/index.html#whats-this-about-anyway",
+    "title": "ML Real Fast Part 1: Linear Methods",
+    "section": "",
+    "text": "This is the first in a series of posts where I go through foundational concepts in machine learning and show how to implement these from scratch in Python. The goal of this is go over some of the core concepts underpining machine learning while also giving some rigorous understanding of how these methods works.\nWhy implement models from scratch when libraries can do this for you? Well, nothing gives you greater confidence about your understanding of these models than knowing that you can do this. Its very easy to just take a bunch of libraries and throw out a model that you do not full understand. In my experience, nothing give you more confidence than knowing EXACTLY how your model works. When you encounter catastrophies in your coding and ML experience (you will encounter catastrophies), you will have the knowledge that you have done something much more complicated in the past and this will help you persevere. Its also pretty fun.\nI assume that you know a little bit about python but nothing about machine learning or statistical learning. Probably a first year university course in statistics would help, but is not required.\nThere are some important fundamentals to understand in ML but what if you don’t know about any models at all? For this reason the first part here is one of the first methods you should learn, linear regression."
+  },
+  {
+    "objectID": "posts/ml-real-fast-1/index.html#in-the-begining",
+    "href": "posts/ml-real-fast-1/index.html#in-the-begining",
+    "title": "ML Real Fast Part 1: Linear Methods",
+    "section": "In the begining…",
+    "text": "In the begining…\nIf you were going to try model something how would you do it? Well, people often apply linear methods to get an estimate of some number. I am sure you do this too. Linear in this case means multiply a number (your data) by another number that you have come up with based on some knowledge(which we call a parameters).\nExamples of this? Often we look at a companies revenue and we may need to estimate what its revenue is for the next five years. A common, and sort of defensible guess, is working out what revenue growth was the past five years and working out the average growth rate each year. Lets say it is 10% growth on revenue each year. Our process could be : multiply this years revenue to by 10% to get next years revenue estimate. Then take that estimate and multiply by 10% to get year two revenue, and so on. This is a linear method.\nWhat is useful is taking the above approach and adapting it to build a method that takes data (referred to as predictors) multiply them by parameters (like the average growth rate example), to get an estimate (oftern referred to as the target variable). Statisticians came up with such a method ages ago called linear regression"
+  },
+  {
+    "objectID": "posts/ml-real-fast-1/index.html#linear-regression",
+    "href": "posts/ml-real-fast-1/index.html#linear-regression",
+    "title": "ML Real Fast Part 1: Linear Methods",
+    "section": "Linear regression",
+    "text": "Linear regression\nLets say we have a variable we want to estimate some number or variable called \\(y\\) and we have another variable called \\(x\\). When I say variable, imagine columns of data in a table. Column \\(y\\) is the target we want to estimate and \\(x\\) is the adjacent column, and each row is an observation. To make this more concrete lets say \\(y\\) is a say a persons wage, and \\(x\\) is that persons average high school grade, and the broader problem at hand is that we want to estimate how much a person will earn based on what their final grade at high school was. So at the outset of this problem we have a data set of people, and for each person we have their current wage and their high school average.\nWith the above information, one way you may theorise you could estimate \\(y\\) for a future data set where you only have \\(x\\) is,\n\\[\ny = \\beta x.\n\\]\nThat is, \\(y\\) is equal to \\(x\\) times a parameter \\(\\beta\\). Our job is estimate \\(\\beta\\).\nBut wait, something is missing. Notice that this is the formula of a straight line? Lets say x is between 0 to 100 for simplicity and \\(\\beta\\) is 3. See this for yourself in the below code and plot.\n\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nx = np.arange(-100,100,1)\ny = x*3\n\nplt.plot(x,y)\nplt.axhline(0, color=\"black\")\nplt.axvline(0, color=\"black\")\n\n\n\n\n\n\n\n\nSo this first guess is a straight line, and thats fine I suppose, but this won’t turn out to be a very good model. This is because our line only has one degree of freedom. It can rotate around the space but its very limited at this stage. For this reason lets add one more parameter at this that allows our straight line model to have a constaint so that it can go up or down. This would look like,\n\\[\ny = \\beta_0 + \\beta_1 x.\n\\]\nNow we have added another parameter called \\(\\beta_0\\) that will allow our model to have a constant so that it does not have to go strictly through zero. Now our model looks like the following, shown in the below code.\n\nx = np.arange(-100,100,1)\ny = x*3 + 50\nplt.plot(x,y)\nplt.axhline(0, color=\"black\")\nplt.axvline(0, color=\"black\")\n\n\n\n\n\n\n\n\nNow our model is much more flexible. Our job is now to come up with the values for \\(\\beta_0\\) and \\(\\beta_1\\).\nThis is the basis of linear regression. In effect linear regression is taking some data (predictor variables), finding a suitable parameters and applying them to that data to estimate a predictor variable.\nBut how do you estimate \\(\\beta_0\\) and \\(\\beta_1\\)? A common method is called minimising the sum of the square errors. The error is the difference between the estimate \\(y\\) and the actual \\(y\\). the estimate \\(y\\) is usually referred to as \\(\\hat{y}\\) (in words “y-hat”).\n\\[\nerror = y - \\hat{y}\n\\]\n\\[\n\\text{sum of squared errors} = \\sum (y - \\hat{y})^2\n\\]\nWhy do this? Well the job of this model is to predict \\(y\\). To do that we align our criteria for finding the paramters with minimising how far off \\(\\hat{y}\\) is from \\(y\\).\nWhy square the error? Sometimes you will overpredict \\(y\\) or under predict \\(y\\). This means that the error will be negative or positive sometimes. When you sum these all together the negatives can counteract the positives and lead you to determining a much lower sum of errors had you not squared it. Squaring it removes this worry, as all the squared errors will be positive and thus give a better indicator of how far off your parameters are.\nLets prove that this works. For arguments sake, lets say that the process that describes \\(y\\) is\n\\[\ny = 3x\n\\]\nSo \\(\\beta_1\\) 3 and for the sake of argument \\(\\beta\\) is not applicable. Remember that in the wild you will never ever know what the true value of \\(\\beta_0\\) or \\(\\beta_1\\) is. This is just an example to prove the point. I am being explicit about this as I do not want to cause confusion.\n\nx = np.arange(-100,100,1)\ny = x*3\n\nbeta_hats = np.arange(-10,10,0.005)\nsse = []\nfor beta in beta_hats:\n    yhat = beta * x \n    error = yhat - y\n    sum_error_sq = sum(error**2)\n    sse.append(sum_error_sq)\n\nplt.plot(beta_hats,sse)\nplt.xlabel(\"Beta\")\nplt.ylabel(\"Sum of squared errors\")\nplt.axhline(0, color=\"black\")\nplt.axvline(0, color=\"black\")\n\n\n\n\n\n\n\n\nNotice that in the above graph the squared error is minimised where \\(\\beta_1\\) = 3. Hooray! minimising the sum of squares allowed us to recover the parameter that determines \\(y\\)."
+  },
+  {
+    "objectID": "posts/ml-real-fast-1/index.html#simple-linear-regression-multiple-linear-regression-and-estimating-models-more-generally",
+    "href": "posts/ml-real-fast-1/index.html#simple-linear-regression-multiple-linear-regression-and-estimating-models-more-generally",
+    "title": "ML Real Fast Part 1: Linear Methods",
+    "section": "Simple linear regression, multiple linear regression, and estimating models more generally",
+    "text": "Simple linear regression, multiple linear regression, and estimating models more generally"
   }
 ]

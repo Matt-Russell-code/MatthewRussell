@@ -10,5 +10,8 @@
   },
   "posts/welcome/index.qmd": {
     "index.html": "28907b88"
+  },
+  "posts/ml-real-fast-1/index.ipynb": {
+    "index.html": "59646252"
   }
 }
