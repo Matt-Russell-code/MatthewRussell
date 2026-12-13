@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Matthew Russell">
+<meta name="dcterms.date" content="2026-11-29">
+<meta name="description" content="An introduction to linear methods from an ML perspective.">
+
+<title>ML Real Fast Part 1: Linear Methods – Matthew Russell</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-638e73c765464d896707f5aad2e9b839.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+</head>
+
+<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Matthew Russell</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/Matt-Russell-code"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">ML Real Fast Part 1: Linear Methods</h1>
+                  <div>
+        <div class="description">
+          An introduction to linear methods from an ML perspective.
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">Python</div>
+                <div class="quarto-category">MLREALFAST</div>
+                <div class="quarto-category">First Principles</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      <div>
+      <div class="quarto-title-meta-heading">Author</div>
+      <div class="quarto-title-meta-contents">
+               <p>Matthew Russell </p>
+            </div>
+    </div>
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">November 29, 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+<section id="whats-this-about-anyway" class="level2">
+<h2 class="anchored" data-anchor-id="whats-this-about-anyway">Whats this about anyway?</h2>
+<p>This is the first in a series of posts where I go through foundational concepts in machine learning and go over how to implement them from scratch in Python. I aim to explain core machine learning principles quickly, while also showing you precisely how these models work.</p>
+<p>Why implement models from scratch when libraries can do this for you? The physicist Richard Feynman famously said, <em>“What I cannot create, I do not understand.”</em> Nothing gives greater confidence about ones understanding of these models than knowing that you can build them from scratch. Its easy to take a bunch of libraries and fit a model that you do not fully understand. Really knowing how these work means that you can know EXACTLY what is going on under the hood, even though you will use libraries and other peoples code in practice. Furthermore, when you encounter catastrophies in your coding and ML experience (and you will encounter catastrophies), you will have the knowledge that you have done something much more complicated in the past and this will help you persevere. Its also pretty fun.</p>
+<p>In these posts I assume that you know a little bit about python but nothing about machine learning or statistical learning. Probably a first year university course in statistics would help, but is not required. You should have a good grasp of algebra, differentiation, and possibly vectors and matrices.</p>
+<p>There are fundamental principles to understand in ML but what if you don’t know about any models at all? So in this first post, we will cover one of the first methods you should learn: linear regression.</p>
+</section>
+<section id="in-the-begining" class="level2">
+<h2 class="anchored" data-anchor-id="in-the-begining">In the begining…</h2>
+<p>If you were going to try model something how would you do it? Well, people often apply linear methods to get an estimate of some number. I am sure you do this too. Linear methods involve estimating a target variable using a linear combination of predictors and their associated parameters.</p>
+<p>Examples of this? Often we look at a companies revenue and we may need to estimate what its revenue is for the next five years. A common, and sort of defensible, guess is working out what revenue growth was the past five years and working out the average growth rate each year. Lets say it is 10% growth on revenue each year. Our process could be : multiply this years revenue to by 110% to get next years revenue estimate. Then take that estimate and multiply by 110% to get year two revenue, and so on. This is a linear method.</p>
+<p>What is useful is taking the above approach and adapting it to build a model that takes data (referred to as predictors) multiply them by parameters (like the average growth rate example), to get an estimate (often referred to as the target variable). Statisticians came up with such a method ages ago called linear regression</p>
+</section>
+<section id="linear-regression" class="level2">
+<h2 class="anchored" data-anchor-id="linear-regression">Linear regression</h2>
+<p>Let’s say we have a variable we want to estimate, called <span class="math inline">\(y\)</span>.and we have another variable called <span class="math inline">\(x\)</span>. When I say variable, imagine columns of data in a table. Column <span class="math inline">\(y\)</span> is the target we want to estimate and <span class="math inline">\(x\)</span> is the adjacent column, and each row is an observation. To make this more concrete lets say <span class="math inline">\(y\)</span> is a say a persons wage, and <span class="math inline">\(x\)</span> is that persons average high school grade, and the broader problem at hand is that we want to estimate how much a person will earn based on what their final grade at high school was. So at the outset of this problem we have a data set of people, and for each person we have their current wage and their high school average.</p>
+<p>With the above information, one way you might estimate could estimate <span class="math inline">\(y\)</span> for a future data set where you <em>only</em> have <span class="math inline">\(x\)</span> is,</p>
+<p><span class="math display">\[
+y_i = \beta x_i.
+\]</span></p>
+<p>That is, <span class="math inline">\(y\)</span> is equal to <span class="math inline">\(x\)</span> times a parameter <span class="math inline">\(\beta\)</span>. Our job is estimate <span class="math inline">\(\beta\)</span>.</p>
+<p>But wait, something is missing. Notice that this is the formula of a straight line? Lets say x is between -100 to 99 for simplicity and <span class="math inline">\(\beta\)</span> is 3. See this for yourself in the below code and plot.</p>
+<div id="bfc6782f" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="op">-</span><span class="dv">100</span>,<span class="dv">100</span>,<span class="dv">1</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> x<span class="op">*</span><span class="dv">3</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>plt.plot(x,y)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>plt.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"black"</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>plt.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"black"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-2-output-1.png" width="563" height="412" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>So this first guess is a straight line, and thats fine I suppose, but this won’t turn out to be a very good model. This is because our line only has one degree of freedom. It can rotate around the origin but its very limited at this stage. For this reason lets add one more parameter to allow our straight line model to have a constant so that it can go up or down, not just through the origin. This would look like,</p>
+<p><span class="math display">\[
+y_i = \beta_0 + \beta_1 x_i.
+\]</span></p>
+<p>Now we have added another parameter called <span class="math inline">\(\beta_0\)</span> that will allow our model to have a constant so that it does not have to go strictly through zero. Now our model looks like the following, shown in the below code.</p>
+<div id="3dcef941" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="op">-</span><span class="dv">100</span>,<span class="dv">100</span>,<span class="dv">1</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> x<span class="op">*</span><span class="dv">3</span> <span class="op">+</span> <span class="dv">50</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>plt.plot(x,y)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>plt.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"black"</span>)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>plt.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"black"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-3-output-1.png" width="563" height="412" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Now our model is much more flexible. Our job is now to come up with the values for <span class="math inline">\(\beta_0\)</span> and <span class="math inline">\(\beta_1\)</span>.</p>
+<p>This is the basis of linear regression. In effect linear regression is taking some data (predictor variables), finding a suitable parameters and applying them to that data to estimate a target variable.</p>
+<p>But how do you estimate <span class="math inline">\(\beta_0\)</span> and <span class="math inline">\(\beta_1\)</span>? A common method is called minimising the sum of the square errors. The error is the difference between the estimate <span class="math inline">\(y\)</span> and the actual <span class="math inline">\(y\)</span>. The estimate <span class="math inline">\(y\)</span> is usually referred to as <span class="math inline">\(\hat{y}\)</span> (in words “y-hat”).</p>
+<p><span class="math display">\[
+error = y - \hat{y}
+\]</span></p>
+<p><span class="math display">\[
+\text{sum of squared errors} = \sum (y - \hat{y})^2
+\]</span></p>
+<p>Why do this? Well the job of this model is to predict <span class="math inline">\(y\)</span>. To do that we align our criteria for finding the paramters with minimising how far off <span class="math inline">\(\hat{y}\)</span> is from <span class="math inline">\(y\)</span>.</p>
+<p>Why square the error? Sometimes you will overpredict <span class="math inline">\(y\)</span> or under predict <span class="math inline">\(y\)</span>. This means that the error will be negative or positive sometimes. When you sum these all together the negatives can counteract the positives and result in a deceptively small sum of errors had you not squared it. Squaring it removes this worry, because the squared errors will be non-negative and thus give a better indicator of how far off your parameters are. Squared errors are also mathematically convenient because they are differentiable. This means we can derive a closed-form solution for the parameters of a linear regression model.</p>
+<p>Lets prove that this works. For arguments sake, lets say that the process that describes <span class="math inline">\(y\)</span> is</p>
+<p><span class="math display">\[
+y_i = 3x_i
+\]</span></p>
+<p>So <span class="math inline">\(\beta_1\)</span> is 3 and for the sake of argument <span class="math inline">\(\beta_0\)</span> is fixed at zero. Remember that in the wild you will never ever know what the true value of <span class="math inline">\(\beta_0\)</span> or <span class="math inline">\(\beta_1\)</span> is. This is just an example to prove the point. I am being explicit about this as I do not want to cause confusion.</p>
+<div id="53abac2b" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="op">-</span><span class="dv">100</span>,<span class="dv">100</span>,<span class="dv">1</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> x<span class="op">*</span><span class="dv">3</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>beta_hats <span class="op">=</span> np.arange(<span class="op">-</span><span class="dv">10</span>,<span class="dv">10</span>,<span class="fl">0.005</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>sse <span class="op">=</span> []</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> beta <span class="kw">in</span> beta_hats:</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    yhat <span class="op">=</span> beta <span class="op">*</span> x </span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    error <span class="op">=</span>  y <span class="op">-</span> yhat</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    sum_error_sq <span class="op">=</span> <span class="bu">sum</span>(error<span class="op">**</span><span class="dv">2</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    sse.append(sum_error_sq)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>plt.plot(beta_hats,sse)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">"Beta"</span>)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>plt.ylabel(<span class="st">"Sum of squared errors"</span>)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>plt.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"black"</span>)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>plt.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"black"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-4-output-1.png" width="566" height="447" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Notice that in the above graph the squared error is minimised where <span class="math inline">\(\beta_1\)</span> = 3. Hooray! Minimising the sum of squares allowed us to recover the parameter that determines <span class="math inline">\(y\)</span>.</p>
+</section>
+<section id="simple-linear-regression-multiple-linear-regression-and-estimating-models-more-generally" class="level2">
+<h2 class="anchored" data-anchor-id="simple-linear-regression-multiple-linear-regression-and-estimating-models-more-generally">Simple linear regression, multiple linear regression, and estimating models more generally</h2>
+<section id="simple-linear-regression" class="level3">
+<h3 class="anchored" data-anchor-id="simple-linear-regression">Simple linear regression</h3>
+<p>So far, we understand what our linear regression model looks like and the idea of how we will estimate its parameters is minimising the sum of the squared errors. But how do we actually go about estimating them in a practical way? Well lets go back to our model,</p>
+<p><span class="math display">\[
+y_i = \beta_0 + \beta_1 x_i.
+\]</span></p>
+<p>This model is referred to as the simple linear regressin model, it has a <span class="math inline">\(\beta_0\)</span> (called a bias often) and one parameter <span class="math inline">\(\beta_1\)</span>.</p>
+<p>To estimate <span class="math inline">\(\beta_0\)</span> and <span class="math inline">\(\beta_1\)</span> we can can use some math, namely differentiation and basic algebra. There are a lot of steps, which makes the derivation appear complex, but it is mostly basic algebra. It is more of a tedious derivation than a complicated one that you won’t be ableto get your head around.</p>
+<p>First, recall that we are going to use the sum of the squared errors (also called residuals) to find the paramers. This looks like this:</p>
+<p><span class="math display">\[
+SSE = \sum_{i=1}^{n}(y_i-\hat{y}_i)^2
+\]</span></p>
+<p>Now substitue our model for <span class="math inline">\(\hat{y}\)</span> into the above to get, <span class="math display">\[
+SSE = \sum_{i=1}^{n}(y_i-\beta_0-\beta_1x_i)^2
+\]</span></p>
+<p>Remember that when we minimised SSE, we recovered the parameter in the previous example. What is one way easily find a minima? Differenatiation!</p>
+<p>So, therefore, we differentiate with respect to <span class="math inline">\(beta_1\)</span> and <span class="math inline">\(beta_0\)</span>. Here we are using the chain rule, nothing fancy. <span class="math display">\[
+\frac{\partial \text{SSE}}{\partial \beta_0}
+= -2\sum_{i=1}^{n}(y_i-\beta_0-\beta_1x_i)
+\]</span></p>
+<p><span class="math display">\[
+\frac{\partial \text{SSE}}{\partial \beta_1}
+= -2\sum_{i=1}^{n}x_i(y_i-\beta_0-\beta_1x_i)
+\]</span></p>
+<p>Next, set equal to 0 to find the minima. <span class="math display">\[
+-2\sum_{i=1}^{n}(y_i-\beta_0-\beta_1x_i)=0
+\]</span></p>
+<p><span class="math display">\[
+-2\sum_{i=1}^{n}x_i(y_i-\beta_0-\beta_1x_i)=0
+\]</span></p>
+<p>After this we start with solving for the intercept. First divide both sides by -2 to get: <span class="math display">\[
+\sum_{i=1}^{n}(y_i-\beta_0-\beta_1x_i)=0
+\]</span></p>
+<p>Then you can proceed as follows, <span class="math display">\[
+\sum_{i=1}^{n}y_i-n\beta_0-\beta_1\sum_{i=1}^{n}x_i=0
+\]</span></p>
+<p><span class="math display">\[
+n\beta_0=\sum_{i=1}^{n}y_i-\beta_1\sum_{i=1}^{n}x_i
+\]</span></p>
+<p><span class="math display">\[
+\beta_0=\frac{\sum_{i=1}^{n}y_i}{n}-\beta_1\frac{\sum_{i=1}^{n}x_i}{n}
+\]</span></p>
+<p>Now, see that <span class="math inline">\(\frac{\sum_{i=1}^{n}y_i}{n}\)</span> is the mean of <span class="math inline">\(y\)</span> and <span class="math inline">\(\frac{\sum_{i=1}^{n}x_i}{n}\)</span> is the mean of <span class="math inline">\(x\)</span>, arrving at, <span class="math display">\[
+\beta_0=\bar{y}-\beta_1\bar{x}
+\]</span></p>
+<p>So far we have an expression for <span class="math inline">\(\beta_0\)</span> though this still includes the <span class="math inline">\(\beta_1\)</span>. The next step is to take the above and sub into the equation for <span class="math inline">\(\beta_1\)</span>. Same as before, divide both sides by -2 to get rid of it. <span class="math display">\[
+\sum_{i=1}^{n}x_i(y_i-\beta_0-\beta_1x_i)=0
+\]</span></p>
+<p><span class="math display">\[
+\sum_{i=1}^{n}x_i(y_i-(\bar{y}-\beta_1\bar{x})-\beta_1x_i)=0
+\]</span></p>
+<p><span class="math display">\[
+\sum_{i=1}^{n}x_i(y_i-\bar{y}+\beta_1\bar{x}-\beta_1x_i)=0
+\]</span></p>
+<p><span class="math display">\[
+\sum_{i=1}^{n}x_i((y_i-\bar{y})-\beta_1(x_i-\bar{x}))=0
+\]</span></p>
+<p>From here you can redistribute the sums as follows.</p>
+<p><span class="math display">\[
+\sum_{i=1}^{n}x_i(y_i-\bar{y})-\beta_1\sum_{i=1}^{n}x_i(x_i-\bar{x})=0
+\]</span></p>
+<p><span class="math display">\[
+\beta_1\sum_{i=1}^{n}x_i(x_i-\bar{x})=\sum_{i=1}^{n}x_i(y_i-\bar{y})
+\]</span></p>
+<p><span class="math display">\[
+\beta_1=\frac{\sum_{i=1}^{n}x_i(y_i-\bar{y})}{\sum_{i=1}^{n}x_i(x_i-\bar{x})}
+\]</span></p>
+<p>Now, what we want to do is try simplify this last expression a bit further. There is a neat trick we can use which is that the sum of deviations from the mean are zero.</p>
+<p>More explicitly <span class="math display">\[
+\sum_{i=1}^{n}(x_i-\bar{x})=0
+\]</span> and, <span class="math display">\[
+\sum_{i=1}^{n}(y_i-\bar{y})=0
+\]</span></p>
+<p>What this means is you can take the numerator and denominator of that last expression we had for <span class="math inline">\(\beta_1\)</span> and apply the following <span class="math display">\[
+\sum_{i=1}^{n}x_i(y_i-\bar{y})=\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})
+\]</span></p>
+<p><span class="math display">\[
+\sum_{i=1}^{n}x_i(x_i-\bar{x})=\sum_{i=1}^{n}(x_i-\bar{x})^2
+\]</span></p>
+<p>This means you get to a slightly easier expression for <span class="math inline">\(\beta_1\)</span> which is, <span class="math display">\[
+\hat{\beta}_1=\frac{\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})}{\sum_{i=1}^{n}(x_i-\bar{x})^2}
+\]</span></p>
+<p>When you have <span class="math inline">\(\beta_1\)</span> you can get <span class="math inline">\(\beta_0\)</span> which we worked out was, <span class="math display">\[
+\hat{\beta}_0=\bar{y}-\hat{\beta}_1\bar{x}
+\]</span></p>
+<p>A lot of steps, but actually each one is fairly straightforward algebra. The only tricks to remember is calling out <span class="math inline">\(\frac{\sum_{i=1}^{n}y_i}{n}\)</span> is the mean of <span class="math inline">\(y\)</span> and <span class="math inline">\(\frac{\sum_{i=1}^{n}x_i}{n}\)</span> is the mean of <span class="math inline">\(x\)</span> and that deviations from the mean sum to zero.</p>
+<p>Now this is fine and all but lets once again actually prove this to be true with code. Lets say <span class="math inline">\(y\)</span> is described by the following,</p>
+<p><span class="math display">\[
+y = 3x + 4
+\]</span></p>
+<p>and x includes numbers between -100 and 100. In this example with perfect data and no noise, linear regression should perfectly recover the parameters <span class="math inline">\(\beta_1\)</span> = 3 and <span class="math inline">\(\beta_0\)</span> = 4.</p>
+<div id="08f7d2b9" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="op">-</span><span class="dv">100</span>,<span class="dv">100</span>,<span class="dv">1</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> <span class="dv">3</span><span class="op">*</span>x <span class="op">+</span> <span class="dv">4</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>xbar <span class="op">=</span> np.mean(x)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>ybar <span class="op">=</span> np.mean(y)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>beta_1 <span class="op">=</span> <span class="bu">sum</span>((x<span class="op">-</span>xbar)<span class="op">*</span>(y<span class="op">-</span>ybar))<span class="op">/</span><span class="bu">sum</span>((x<span class="op">-</span>xbar)<span class="op">**</span><span class="dv">2</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>beta_0 <span class="op">=</span> ybar <span class="op">-</span> beta_1<span class="op">*</span>xbar</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"beta_1 = "</span>,beta_1)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"beta_0 = "</span>,beta_0)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>beta_1 =  3.0
+beta_0 =  4.0</code></pre>
+</div>
+</div>
+<p>How awesome, we exactly recovered the parameters. Interestingly, what if we added some random noise to the data ie make it more realistic to a sample data set that is going to have some level of distrubance.</p>
+<div id="d2d1499c" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="op">-</span><span class="dv">100</span>,<span class="dv">100</span>,<span class="dv">1</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> <span class="dv">3</span><span class="op">*</span>x <span class="op">+</span> <span class="dv">4</span> <span class="op">+</span> np.random.normal(loc <span class="op">=</span> <span class="dv">0</span>, scale <span class="op">=</span> <span class="dv">1</span>, size <span class="op">=</span> <span class="bu">len</span>(x)) </span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>xbar <span class="op">=</span> np.mean(x)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>ybar <span class="op">=</span> np.mean(y)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>beta_1 <span class="op">=</span> <span class="bu">sum</span>((x<span class="op">-</span>xbar)<span class="op">*</span>(y<span class="op">-</span>ybar))<span class="op">/</span><span class="bu">sum</span>((x<span class="op">-</span>xbar)<span class="op">**</span><span class="dv">2</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>beta_0 <span class="op">=</span> ybar <span class="op">-</span> beta_1<span class="op">*</span>xbar</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"beta_1 = "</span>,beta_1)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"beta_0 = "</span>,beta_0)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>beta_1 =  2.9994331302724637
+beta_0 =  3.965905377046201</code></pre>
+</div>
+</div>
+<p>Notice that we did not exactly recover <span class="math inline">\(\beta_1\)</span> and <span class="math inline">\(\beta_0\)</span>? Thats due to the random noise in our data that we did not account for in our model. This random unobserved noise is referred to the error term. In reality, your linear regression model always has an error term. In a linear regression model, the error term represents variation in the target variable that is not explained by the systematic component of the model. This may arise from random variation, omitted variables, measurement error or other unobserved factors. This can be caused by ommitted information from the data generating process that cannot be observed or data is measured with error or other unobservable reason. So if we want to be explicit the model for the data generating process is: <span class="math display">\[
+y_i = \beta_0 + \beta_1 x_i + \epsilon_i
+\]</span></p>
+</section>
+<section id="multiple-linear-regression" class="level3">
+<h3 class="anchored" data-anchor-id="multiple-linear-regression">Multiple linear regression</h3>
+<p>Simple linear regression is fine and all but in reality you will not just have one column of data <span class="math inline">\(x\)</span> that is related to <span class="math inline">\(y\)</span>. You may have multiple columns, perhaps tens of thousands of columns of data. When you want to include multiple explanatory variables to the linear regresion model this is called multiple linear regression. This can look like :</p>
+<p><span class="math display">\[
+y_i = \beta_0 + \beta_1 x_{i1} + \beta_2 x_{i2} + \beta_3 x_{i3}
+\]</span></p>
+<p>Now our expression for SSE will be far more complicated. Instead we will now work with matrices, which make this much easier. First lets define our modle more generally as,</p>
+<p><span class="math display">\[
+y_i=\beta_0+\beta_1x_{i1}+\beta_2x_{i2}+\cdots+\beta_px_{ip}+\epsilon_i
+\]</span></p>
+<p>In matrix form, we can neatly show this express this as, <span class="math display">\[
+\mathbf y=\mathbf X\boldsymbol\beta+\boldsymbol\epsilon
+\]</span></p>
+<p>What does this look like under the hood? Well we can write out the vectors and matrices expiclity as follows :</p>
+<p><span class="math display">\[
+\underbrace{
+\begin{bmatrix}
+y_1\\
+y_2\\
+\vdots\\
+y_n
+\end{bmatrix}}_{\mathbf y}
+=
+\underbrace{
+\begin{bmatrix}
+1&amp;x_{11}&amp;\cdots&amp;x_{1p}\\
+1&amp;x_{21}&amp;\cdots&amp;x_{2p}\\
+\vdots&amp;\vdots&amp;\ddots&amp;\vdots\\
+1&amp;x_{n1}&amp;\cdots&amp;x_{np}
+\end{bmatrix}}_{\mathbf X}
+\underbrace{
+\begin{bmatrix}
+\beta_0\\
+\beta_1\\
+\vdots\\
+\beta_p
+\end{bmatrix}}_{\boldsymbol\beta}
++
+\underbrace{
+\begin{bmatrix}
+\epsilon_1\\
+\epsilon_2\\
+\vdots\\
+\epsilon_n
+\end{bmatrix}}_{\boldsymbol\epsilon}
+\]</span></p>
+<p>I love looking at this because you can actually observe the data being fed into your model, the design matrix X for example represent the different columns of predictor variables. Note that the first column is a vector of ones which permits our bias term <span class="math inline">\(\beta_0\)</span>.</p>
+<p>Now that those are neatly defined, our prediction for <span class="math inline">\(\hat{\mathbf y}\)</span> is,</p>
+<p><span class="math display">\[
+\hat{\mathbf y}=\mathbf X\boldsymbol\beta
+\]</span></p>
+<p>The vector of residuals (errors) is then, <span class="math display">\[
+\mathbf e=\mathbf y-\mathbf X\boldsymbol\beta,
+\]</span></p>
+<p>and like before we want to minimise,</p>
+<p><span class="math display">\[
+SSE=\sum_{i=1}^{n}e_i^2
+\]</span></p>
+<p>A neat trick to recall here is that by multiyging the transpose of <span class="math inline">\(\mathbf e\)</span> by <span class="math inline">\(\mathbf e\)</span> we arrive at the SSE. See below:</p>
+<p><span class="math display">\[
+\mathbf e^T\mathbf e=
+\begin{bmatrix}
+e_1&amp;e_2&amp;\cdots&amp;e_n
+\end{bmatrix}
+\begin{bmatrix}
+e_1\\e_2\\\vdots\\e_n
+\end{bmatrix}
+\]</span></p>
+<p><span class="math display">\[
+=e_1^2+e_2^2+\cdots+e_n^2
+\]</span></p>
+<p>So, we can express SSE as,</p>
+<p><span class="math display">\[
+SSE(\boldsymbol\beta)=
+(\mathbf y-\mathbf X\boldsymbol\beta)^T
+(\mathbf y-\mathbf X\boldsymbol\beta)
+\]</span></p>
+<p>For the followings steps recall general matrix transpose rules which include,</p>
+<p><span class="math display">\[
+(\mathbf A-\mathbf B)^T=\mathbf A^T-\mathbf B^T
+\]</span></p>
+<p><span class="math display">\[
+(\mathbf{AB})^T=\mathbf B^T\mathbf A^T.
+\]</span></p>
+<p>Applying this rules in turn, we can redistribute the tranpose, <span class="math display">\[
+SSE(\boldsymbol\beta)=
+(\mathbf y^T-\boldsymbol\beta^T\mathbf X^T)
+(\mathbf y-\mathbf X\boldsymbol\beta)
+\]</span></p>
+<p>The next step is to multiply out the brackets,</p>
+<p><span class="math display">\[
+SSE(\boldsymbol\beta)=
+\mathbf y^T\mathbf y
+-\mathbf y^T\mathbf X\boldsymbol\beta
+-\boldsymbol\beta^T\mathbf X^T\mathbf y
++\boldsymbol\beta^T\mathbf X^T\mathbf X\boldsymbol\beta
+\]</span></p>
+<p>Now, notice above that <span class="math inline">\(\mathbf y^T\mathbf X\boldsymbol\beta =(\mathbf y^T\mathbf X\boldsymbol\beta)^T=\boldsymbol\beta^T\mathbf X^T\mathbf y\)</span>. This is because <span class="math inline">\(\mathbf y^T\mathbf X\boldsymbol\beta\)</span> is a 1x1 scalar and thus taking its transpose does not affect its value. So we can simplify the expression to,</p>
+<p><span class="math display">\[
+SSE(\boldsymbol\beta)=
+\mathbf y^T\mathbf y
+-2\boldsymbol\beta^T\mathbf X^T\mathbf y
++\boldsymbol\beta^T\mathbf X^T\mathbf X\boldsymbol\beta
+\]</span></p>
+<p>Next you need to utilise some matrix differentation rules, the rules we use here are,</p>
+<ol type="1">
+<li><p>Differentiating a constant <span class="math display">\[
+\frac{\partial c}{\partial\mathbf x}=\mathbf 0
+\]</span></p></li>
+<li><p>Differentiating a linear scalar expression <span class="math display">\[
+\frac{\partial(\mathbf x^T\mathbf a)}
+{\partial\mathbf x}=\mathbf a
+\]</span></p></li>
+<li><p>Differentiating a quadratic expression <span class="math display">\[
+\frac{\partial(\mathbf x^T\mathbf A\mathbf x)}
+{\partial\mathbf x}
+=(\mathbf A+\mathbf A^T)\mathbf x
+\]</span></p></li>
+</ol>
+<p>** when <span class="math inline">\(\mathbf A\)</span> is symmetric this is simplified to, <span class="math display">\[
+\frac{\partial(\mathbf x^T\mathbf A\mathbf x)}
+{\partial\mathbf x}=2\mathbf A\mathbf x
+\]</span></p>
+<p>Now, applying these rules to our expression for SSE, recall that SSE is,</p>
+<p><span class="math display">\[
+SSE(\boldsymbol\beta)=
+\mathbf y^T\mathbf y
+-2\boldsymbol\beta^T\mathbf X^T\mathbf y
++\boldsymbol\beta^T\mathbf X^T\mathbf X\boldsymbol\beta
+\]</span></p>
+<p>So the derivatives we are to calculate are,</p>
+<p><span class="math display">\[
+\frac{\partial SSE}{\partial\boldsymbol\beta}
+=
+\frac{\partial(\mathbf y^T\mathbf y)}
+{\partial\boldsymbol\beta}
+-2\frac{\partial(\boldsymbol\beta^T\mathbf X^T\mathbf y)}
+{\partial\boldsymbol\beta}
++\frac{\partial(\boldsymbol\beta^T\mathbf X^T\mathbf X\boldsymbol\beta)}
+{\partial\boldsymbol\beta}
+\]</span></p>
+<p>In the first term we apply (1) the constant rule. In the second term we apply (2) the linear scalar expression rule. In the third term we apply (3) the symmetrix quadratic expression rule.</p>
+<p>Our workings come out as follows. Firstly,</p>
+<p><span class="math display">\[
+\frac{\partial(\mathbf y^T\mathbf y)}
+{\partial\boldsymbol\beta}=\mathbf 0
+\]</span></p>
+<p>For the second term,</p>
+<p><span class="math display">\[
+\mathbf x=\boldsymbol\beta,\qquad
+\mathbf a=\mathbf X^T\mathbf y
+\]</span></p>
+<p><span class="math display">\[
+-2\frac{\partial(\boldsymbol\beta^T\mathbf X^T\mathbf y)}
+{\partial\boldsymbol\beta}
+=-2\mathbf X^T\mathbf y
+\]</span></p>
+<p>For the third term, since <span class="math inline">\(\mathbf A\)</span> is symmetric</p>
+<p><span class="math display">\[
+\mathbf x=\boldsymbol\beta,\qquad
+\mathbf A=\mathbf X^T\mathbf X
+\]</span></p>
+<p><span class="math display">\[
+\frac{\partial(\boldsymbol\beta^T\mathbf X^T\mathbf X\boldsymbol\beta)}
+{\partial\boldsymbol\beta}
+=2\mathbf X^T\mathbf X\boldsymbol\beta
+\]</span></p>
+<p>Combining these together,</p>
+<p><span class="math display">\[
+\frac{\partial SSE}{\partial\boldsymbol\beta}
+=\mathbf 0-2\mathbf X^T\mathbf y
++2\mathbf X^T\mathbf X\boldsymbol\beta
+\]</span></p>
+<p><span class="math display">\[
+\frac{\partial SSE}{\partial\boldsymbol\beta}
+=-2\mathbf X^T\mathbf y
++2\mathbf X^T\mathbf X\boldsymbol\beta
+\]</span></p>
+<p>The next step is to solve for the coefficient estimates,</p>
+<p>First set = to 0 to find minima, <span class="math display">\[
+-2\mathbf X^T\mathbf y
++2\mathbf X^T\mathbf X\boldsymbol\beta=\mathbf 0
+\]</span></p>
+<p>Next simplify by dividing by 2,</p>
+<p><span class="math display">\[
+-\mathbf X^T\mathbf y
++\mathbf X^T\mathbf X\boldsymbol\beta=\mathbf 0
+\]</span></p>
+<p>Redistribute terms,</p>
+<p><span class="math display">\[
+\mathbf X^T\mathbf X\boldsymbol\beta
+=\mathbf X^T\mathbf y
+\]</span></p>
+<p>Multiply both sides by <span class="math inline">\((\mathbf X^T\mathbf X)^{-1}\)</span>,</p>
+<p><span class="math display">\[
+(\mathbf X^T\mathbf X)^{-1}
+\mathbf X^T\mathbf X\boldsymbol\beta
+=(\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf y
+\]</span></p>
+<p>Which gives the identify matrix on the left hand side applied to <span class="math inline">\(\boldsymbol\beta\)</span>. We can just divde the expression by the identify matrix to get the subsequent expression for the vector of coefficient estimates <span class="math inline">\(\hat{\boldsymbol\beta}\)</span> <span class="math display">\[
+\mathbf I\boldsymbol\beta
+=(\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf y
+\]</span></p>
+<p><span class="math display">\[
+\boxed{
+\hat{\boldsymbol\beta}
+=(\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf y
+}
+\]</span></p>
+<p>Also a lot of steps but I find it a much neater approach than the derivation for the simpler linear regression. These same workings work for a simple linear regression.</p>
+<p>Next lets prove this works with code.</p>
+<p>Assume a data generating process,</p>
+<p><span class="math display">\[
+y_i = 3 + 2 x_{i1} + 4 x_{i2} + 5 x_{i3}
+\]</span></p>
+<p>Where <span class="math inline">\(x_1\)</span>,<span class="math inline">\(x_2\)</span> and <span class="math inline">\(x_3\)</span> are normally distributed, and I have chosen some random parameters that describe their distributions.</p>
+<p>We will work out the final expression we get for <span class="math inline">\(\hat{\boldsymbol\beta}\)</span> with data simulated on these parameters. If the above derivation is correct, then we will exactly recover the above parameters for <span class="math inline">\(y_i\)</span>. For simplicity there is no noise.</p>
+<div id="1c6469f2" class="cell" data-execution_count="21">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>np.random.seed(<span class="dv">42</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>x1 <span class="op">=</span> np.random.normal(<span class="dv">1</span>,<span class="fl">2.5</span>,size <span class="op">=</span> N)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>x2 <span class="op">=</span> np.random.normal(<span class="dv">2</span>,<span class="fl">3.5</span>,size <span class="op">=</span> N)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>x3 <span class="op">=</span> np.random.normal(<span class="dv">0</span>,<span class="dv">1</span>,size <span class="op">=</span> N)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>ones <span class="op">=</span> np.ones(<span class="dv">100</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> np.column_stack([ones, x1,x2,x3]) <span class="co">#making design matrix</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="co">#vector of parameters</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>beta_0 <span class="op">=</span> <span class="dv">3</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>beta_1 <span class="op">=</span> <span class="dv">2</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>beta_2 <span class="op">=</span> <span class="dv">4</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>beta_3 <span class="op">=</span> <span class="dv">5</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>beta_vec <span class="op">=</span> np.array([beta_0, beta_1, beta_2, beta_3])</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a><span class="co">#expression for y</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> X<span class="op">@</span>beta_vec</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a><span class="co">#estimates for beta</span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>beta_hat <span class="op">=</span> np.linalg.inv(X.T<span class="op">@</span>X)<span class="op">@</span>X.T<span class="op">@</span>y</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(</span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a><span class="st">" beta0:"</span>,<span class="bu">round</span>(beta_hat[<span class="dv">0</span>]),<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>,</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a><span class="st">"beta1:"</span>,<span class="bu">round</span>(beta_hat[<span class="dv">1</span>]),<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>,</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a><span class="st">"beta2:"</span>,<span class="bu">round</span>(beta_hat[<span class="dv">2</span>]),<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>,</span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a><span class="st">"beta3:"</span>,<span class="bu">round</span>(beta_hat[<span class="dv">3</span>]),<span class="st">"</span><span class="ch">\n</span><span class="st">"</span></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> beta0: 3 
+ beta1: 2 
+ beta2: 4 
+ beta3: 5 
+</code></pre>
+</div>
+</div>
+<p>Excellent, we got approximately the same parameters back. So this approach works.</p>
+</section>
+</section>
+<section id="your-own-linear-regression-script" class="level2">
+<h2 class="anchored" data-anchor-id="your-own-linear-regression-script">Your own linear regression script</h2>
+<p>What we have done so far is quite manual. What about making your own regression function so that you can apply this to your own work?</p>
+<p>For this we will make a few assumptions about the nature of the inputs of this function:</p>
+<ol type="1">
+<li><p>The input y will be the vector of values of the target variable.</p></li>
+<li><p>The input x will be the design matrix.</p></li>
+</ol>
+<p>Furthermore, all inputs must be numerical.</p>
+<p>This function will simply provide the beta coefficients as a an array. Very simple. But its yours and you can use it as much as you like !</p>
+<div id="5939dc6e" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Linear regression function </span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> linear_model(y,X):</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    beta_estimates <span class="op">=</span> np.linalg.inv(X.T<span class="op">@</span>X)<span class="op">@</span>X.T<span class="op">@</span>y</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> beta_estimates</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>You can import this function to your scripts to get the coefficient estimates. To get predictions you can apply this function in the following way (using simulated data as an example here).</p>
+<div id="3af6d8bc" class="cell" data-execution_count="48">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Making simulated data </span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">1000</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> np.column_stack(</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    [np.ones(N), </span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    np.random.normal(<span class="dv">4</span>,<span class="fl">2.5</span>,size <span class="op">=</span> N),</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    np.random.normal(<span class="dv">2</span>,<span class="fl">1.5</span>,size <span class="op">=</span> N),</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    np.random.normal(<span class="dv">0</span>,<span class="dv">1</span>,size <span class="op">=</span> N)]) </span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>betas <span class="op">=</span> np.array([<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>])</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> X<span class="op">@</span>betas <span class="op">+</span> np.random.uniform(low<span class="op">=-</span><span class="fl">0.998</span>,high<span class="op">=</span><span class="fl">0.998</span>,size<span class="op">=</span>N)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>plt.scatter(np.arange(N),y)</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-9-output-1.png" width="554" height="412" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<div id="04b64e8f" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Applyin our new function </span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>beta_hat <span class="op">=</span> linear_model(y,x)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co">#getting predicted values </span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>yhat <span class="op">=</span> X<span class="op">@</span>beta_hatmy</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>plt.scatter(y, yhat, alpha<span class="op">=</span><span class="fl">0.5</span>)</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>plt.axline((<span class="dv">0</span>, <span class="dv">0</span>), slope<span class="op">=</span><span class="dv">1</span>, color<span class="op">=</span><span class="st">"magenta"</span>)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">"Actual values"</span>)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>plt.ylabel(<span class="st">"Predicted values"</span>)</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-10-output-1.png" width="574" height="432" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>In the above graph, the purple line represents where perfect predictions would land. We can see that the model is fairly aligned with the acutal y values though there is some spread owing to the simulated noise we added to the data generating process.</p>
+</section>
+<section id="notes-and-things-i-did-not-cover" class="level2">
+<h2 class="anchored" data-anchor-id="notes-and-things-i-did-not-cover">Notes and things I did not cover</h2>
+<p>There are many resources out there that will go over these methods in detail. Here I focused on the implementation of linear methods for a continuous target variable so that you can understand what is really going on. As such I have skipped many things that would be drilled to death in standard econometrics course that focuses more on causal inference than purely prediction.</p>
+<section id="interpreting-parameters" class="level3">
+<h3 class="anchored" data-anchor-id="interpreting-parameters">Interpreting parameters</h3>
+<p>Linear methods are usually used to understand data more than for predicting it. We can interpret the parameter estimates themselves which suggest how much a variable affects the target. The general way to interpret a variable <span class="math inline">\(x_1\)</span> is that it implies how much a unit increase in the explanatory variable is expected to increase the target holding all other explanatory variables else constant. This becomes trickier depending on how you have scaled your variables. For example if you have applied the logarithm to any variables, which is commonly done, you will be interpreting variables in terms of elasticities. If you standardised your data the units could be in standard deviations.</p>
+</section>
+<section id="statistical-significance" class="level3">
+<h3 class="anchored" data-anchor-id="statistical-significance">Statistical significance</h3>
+<p>In addition to interpreting parameters we can conduct tests of stastical significance on them. These tell us how much evidence there is against a null hypothesis, typically that a parameter is equal to zero. This is done by working out the standard error of the parameter estimate, and using this to conduct a t-test against the null hypothesis. A statistically significant coefficient provides evidence against a null hypothesis. In general, practitioners will pay more attention to parameter estimates that are statistically likely to be far from zero.</p>
+</section>
+<section id="linear-regression-assumptions" class="level3">
+<h3 class="anchored" data-anchor-id="linear-regression-assumptions">Linear regression assumptions</h3>
+<p>In every university course the linear regression assumptions are usualy covered really early. I have specifically chosen not to do this here because I think they introduce a lot of information to the uninitiated before telling you what is really happening in the model. Nevertheless, the assumptions for linear regression models are generally:</p>
+<ol type="1">
+<li><p><strong>L</strong>inearity: the model is linear in parameters.</p></li>
+<li><p><strong>I</strong>ndependence of errors: errors are not correlated across observations</p></li>
+<li><p><strong>N</strong>ormality of residuals: residuals are approximately normally distributed</p></li>
+<li><p><strong>E</strong>qual variance: the spread of the residuals stays roughly constant across all predicted values. In econometrics this is typically called homoscedasticity. When this assumption is violated, conventional OLS standard errors may be incorrect, affecting tests of statistical significance.</p></li>
+<li><p><strong>Z</strong>ero conditional mean: the expected value of the error term conditional on the explanatory variables is zero. This ensures that the OLS coefficient estimators are unbiased. In reality, this assumption cannot be met because typically bias arising from, for example, variables correlated with the target that are omitted from the model that cannot be included in practice.</p></li>
+<li><p><strong>N</strong>o perfect multicollinearity: none of the explanatory variables can be expressed as an exact linear combination of the other variables. High collinearity is permissible, it’s mainly perfect collinearity that prevents coeficients from being uniquely identifiable. However, high collinearity will lead to less precise (more uncertainty in tests of statistical significance) estimates because it increases variance.</p></li>
+</ol>
+<p>In general, these assumptions will not be met by actual data so think of these limitations as useful approximations to allow you draw conclusions about the data. There are multiple tests to check how well your model is meeting these assumptions that you should do such as the White test for heteroscedasticity.</p>
+</section>
+<section id="linear-probability-model-dummy-variables-and-logistic-regression" class="level3">
+<h3 class="anchored" data-anchor-id="linear-probability-model-dummy-variables-and-logistic-regression">Linear probability model, dummy variables and logistic regression</h3>
+<p>Here we fitted a continuous variable. To model probabilities your target variable needs to be a binary variable, (also valled a dummy variable), where values are either 1 or 0. values of 1 imply for example that an event happend, and 0 imply that an event did not happen. You can use dummy variables as explanatory variables as well, for example a binary variable could imply information such as sex, marital status, etc.</p>
+<p>A common adaptation of the linear probability model is the logistic regression model, where intead you model the log of the odds of the event ocurring. This ensures that the predicted probabilities are confined to be between 0 and 1 which obviously a much better approximation because proabilities cannot be less than 0 or greater than 1 by definition.</p>
+<p>The idea of a dummy variable can extended to what is called categorical variables, where a variable has multiple categories each assigned a number to reflect this information. Examples could be grade on a test ie A = 1, B = 2, C = 3 etc. It is important to keep in mind that one category must be omitted when doing this to prevent prefect collinearity, in which case the effect of this category would be contained in the bias term.</p>
+</section>
+</section>
+<section id="final-thoughts" class="level2">
+<h2 class="anchored" data-anchor-id="final-thoughts">Final thoughts</h2>
+<p>There are many details not covered here that would be thoroughly drilled in a text or university course. A very well-regarded textbook for those more econometrically minded is Mostly Harmless Econometrics: An Empiricist’s Companion by Joshu Angrist and Jorn-steffen Pischke. I would also recommend An Introduction to Statistical Learning, which is free and widely used by many university courses. It is available <a href="https://www.statlearning.com/">here</a>.</p>
+<p>The idea behind this post is to show you how to implement a basic linear model. We will use this example in the subsequent post where some of the key principles of Machine Learning will be explained.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/matt-russell-code\.github\.io\/MatthewRussell\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

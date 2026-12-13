@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://matt-russell-code.github.io/MatthewRussell/index.html</loc>
-    <lastmod>2026-11-28T15:42:06.041Z</lastmod>
+    <loc>https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-1/index.html</loc>
+    <lastmod>2026-12-13T18:31:21.609Z</lastmod>
   </url>
   <url>
     <loc>https://matt-russell-code.github.io/MatthewRussell/about.html</loc>
-    <lastmod>2026-11-28T15:42:06.039Z</lastmod>
+    <lastmod>2026-11-29T16:08:31.163Z</lastmod>
+  </url>
+  <url>
+    <loc>https://matt-russell-code.github.io/MatthewRussell/index.html</loc>
+    <lastmod>2026-11-29T16:11:53.410Z</lastmod>
   </url>
 </urlset>
