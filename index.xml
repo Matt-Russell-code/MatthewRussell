@@ -10,7 +10,1766 @@
 <atom:link href="https://matt-russell-code.github.io/MatthewRussell/index.xml" rel="self" type="application/rss+xml"/>
 <description>Matthew Russell</description>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Sat, 28 Nov 2026 22:00:00 GMT</lastBuildDate>
+<lastBuildDate>Fri, 18 Dec 2026 22:00:00 GMT</lastBuildDate>
+<item>
+  <title>ML Real Fast Part 2: Principles of Machine Learning</title>
+  <dc:creator>Matthew Russell</dc:creator>
+  <link>https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-2/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<section id="intro" class="level2">
+<h2 class="anchored" data-anchor-id="intro">Intro</h2>
+<p>In the previous post we covered how to do linear regression. We are now going to think about machine learning in general, and cover principles concerning how to apply machine learning methods.</p>
+</section>
+<section id="the-statistical-learning-problem" class="level2">
+<h2 class="anchored" data-anchor-id="the-statistical-learning-problem">The statistical learning problem</h2>
+<p>Statistical learning is a field in statistics/machine learning that involves methods to understand data and make predictions. There are two branches: supervised and unsupervised learning. Supervised learning involes using data that is labelled, ie you have a data set with columns like sales, earnings, markup etc. Unsupervised learning involves identifying patterns in data without a designated target variable. That sounds bizarre but this can happen often in, for example, analysis of gene data where a sample is taken and you don’t actually know or understand what each measurement represents. That being said, this post will focus on supervised learning.</p>
+<p>Our objective is to try solve something called the learning problem. In the learning problem we have a target function that we want to predict. Example patterns we may want to predict are the value of shares on the stock market, the chance that somebody will default on a loan, whether a tumour is malignant or benign, whether an image contains a dog or cat, or what the next word in a sentence should be based on the previous words.</p>
+<p>Lets call this target function <img src="https://latex.codecogs.com/png.latex?f(x)">. Importantly, we do not have <img src="https://latex.codecogs.com/png.latex?f(x)">, and we cannot, or do not have the time, to figure out the exact form of <img src="https://latex.codecogs.com/png.latex?f(x)">. Furthermore, we have a limited sample of data d that is a single draw from the data generating process. Taken together, we have to try extract the pattern of <img src="https://latex.codecogs.com/png.latex?f(x)"> using only limited information.</p>
+<p>We have a number of choices of models to achieve this goal. The full list of models that we can choose is called the hypothesis space in machine learning theory.</p>
+<p>In the below code and plots we will try to show why this problem could be tricky to solve. Here our data generating process is,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AY_i%20=%20f(%5Cboldsymbol%7Bx%7D)%20+%20%5Cboldsymbol%7B%5Cepsilon%7D%0A"></p>
+<p>Where, <img src="https://latex.codecogs.com/png.latex?%0Af(%5Cboldsymbol%7Bx%7D)%20=%20%5Csin(%5Cboldsymbol%7Bx%7D)%0A"></p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_i%20%5Csim%20U(-3,3)%0A"></p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cvarepsilon_i%20%5Csim%20N(0,0.2%5E2)%0A"></p>
+<p>Let’s make a function for the above data generating.</p>
+<div id="2534c5c6" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#Data generating process</span></span>
+<span id="cb1-2"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">def</span> fx(n):</span>
+<span id="cb1-3">    x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.random.uniform(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>, size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>n)</span>
+<span id="cb1-4">    y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.sin(x) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> np.random.normal(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>,<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.2</span>, size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>n) </span>
+<span id="cb1-5">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">return</span> np.column_stack([y,x])</span></code></pre></div></div>
+</div>
+<div id="3a984b81" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> plotly.graph_objs.layout.newshape <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> label</span>
+<span id="cb2-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> numpy <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> np</span>
+<span id="cb2-3"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> matplotlib.pyplot <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> step</span>
+<span id="cb2-4"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> matplotlib.pyplot <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> plt</span>
+<span id="cb2-5">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, figsize <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">8</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>))</span>
+<span id="cb2-6">data <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> fx(n <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">50</span>)</span>
+<span id="cb2-7">x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>  data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb2-8">y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb2-9"></span>
+<span id="cb2-10"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#plot the true underlying function</span></span>
+<span id="cb2-11">X <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.arange(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>,<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.0005</span>)</span>
+<span id="cb2-12">Y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>  np.sin(X) </span>
+<span id="cb2-13">ax[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>].plot(X,Y, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"f(X)"</span>,alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.3</span>, color <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"magenta"</span>)</span>
+<span id="cb2-14">ax[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>].scatter(x,y, color <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'red'</span>, label <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"sample data"</span>)</span>
+<span id="cb2-15"></span>
+<span id="cb2-16"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> a <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> ax:</span>
+<span id="cb2-17"></span>
+<span id="cb2-18">    a.set_ylim(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>)</span>
+<span id="cb2-19">    a.set_xlim(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>)</span>
+<span id="cb2-20">    a.axhline(y<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>,linewidth <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span>, linestyle <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"--"</span>)</span>
+<span id="cb2-21">    a.legend()</span>
+<span id="cb2-22">plt.tight_layout()</span>
+<span id="cb2-23">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-2/index_files/figure-html/cell-3-output-1.png" width="789" height="390" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Notice that we can kind of see the underlying pattern of <img src="https://latex.codecogs.com/png.latex?f(x)">. Note that we have the luxury of knowing exactly the pattern of <img src="https://latex.codecogs.com/png.latex?f(x)"> in this example. In reality, given a target function you want to predict, you will see the sample data only and not <img src="https://latex.codecogs.com/png.latex?f(x)">, making this a challenging problem.</p>
+</section>
+<section id="in-sample-and-out-of-sample" class="level2">
+<h2 class="anchored" data-anchor-id="in-sample-and-out-of-sample">In sample and out of sample</h2>
+<p>In machine learning we often think of in-sample and out-of-sample error. In-sample error refers to the prediction error on data the model has been fitted on. Out-of-sample error refers to the prediction error on data that the model has not been fitted on. A useful model is one that can predict favourably on data that it has not been fitted on because this provides useful information. For example, an accurate prediction of tomorrows share price is much more valuable than yesterdays share price.</p>
+<p>Lets simulate data and use the regression function from the last post to estimate in-sample and out of-sample-error. Not knowing the form of <img src="https://latex.codecogs.com/png.latex?f(x)">, you would deduce from observing the sample data that <img src="https://latex.codecogs.com/png.latex?f(x)"> follows a non-linear pattern. One way of modelling non-linear patterns is polynomial regression, where we introduce polynomial transformations of <img src="https://latex.codecogs.com/png.latex?x"> to account for non-linear relationships. In general a polynomial regression model can be described as,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AYi%20=%20%5Cbeta_0%20+%20%5Cbeta_1%20x%20+%20%5Cbeta_2%20x%5E2%20+%20%5Cbeta_3%20x%5E3%20+...+%5Cbeta_n%20x%5En%20+%20%5Cepsilon_i%0A"></p>
+<p>You will notice in this example we have only one variable x, which I have done intentionally to simplify things, but the principles covered going forward apply to situations where you have many variables. The convenient part is that we can increase the complexity of the polynomial regression model by including higher order polynomials.</p>
+<p>Lets take our linear regression function from the last post and edit it with this in mind. We will add some code to add a column of ones to the design matrix for us. We will also add a function to compute the prediction.</p>
+<div id="208b0435" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#Function to make design matrix </span></span>
+<span id="cb3-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> importlib.util <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> decode_source</span>
+<span id="cb3-3"></span>
+<span id="cb3-4"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">def</span> design_matrix(X,p):</span>
+<span id="cb3-5"></span>
+<span id="cb3-6">    Xmat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.ones((<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">len</span>(X),<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>))</span>
+<span id="cb3-7"></span>
+<span id="cb3-8">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> i <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">range</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>,p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>):</span>
+<span id="cb3-9">        Xmat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.column_stack([Xmat,X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span>i])</span>
+<span id="cb3-10"></span>
+<span id="cb3-11">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">return</span> Xmat</span>
+<span id="cb3-12"></span>
+<span id="cb3-13"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#function to make linear regression model</span></span>
+<span id="cb3-14"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">def</span> linear_model(y,X, p <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>):</span>
+<span id="cb3-15">    </span>
+<span id="cb3-16">    X <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> design_matrix(X,p)</span>
+<span id="cb3-17"></span>
+<span id="cb3-18">    </span>
+<span id="cb3-19">    beta_estimates <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.linalg.inv(X.T<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">@</span>X)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">@</span>X.T<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">@</span>y</span>
+<span id="cb3-20">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">return</span> beta_estimates</span>
+<span id="cb3-21"></span>
+<span id="cb3-22"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">def</span> predict_linear_model(beta_estimates,X,p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>):</span>
+<span id="cb3-23">    </span>
+<span id="cb3-24">    X <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> design_matrix(X,p)</span>
+<span id="cb3-25"></span>
+<span id="cb3-26">    predictions <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">@</span>beta_estimates</span>
+<span id="cb3-27">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">return</span> predictions</span></code></pre></div></div>
+</div>
+<p>First, lets just calculate in-sample and out-of-sample predictions.</p>
+<div id="bb05cb01" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#generate in sample data</span></span>
+<span id="cb4-2">in_sample_data <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> fx(n<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span>)</span>
+<span id="cb4-3">x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> in_sample_data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb4-4">y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> in_sample_data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb4-5"></span>
+<span id="cb4-6"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#fit model with order p = 3</span></span>
+<span id="cb4-7">model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> linear_model(y<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>y,X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>x,p <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>)</span>
+<span id="cb4-8"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#predict onto in sample data</span></span>
+<span id="cb4-9">pred_in <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> predict_linear_model(beta_estimates<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model,X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>x)</span>
+<span id="cb4-10"></span>
+<span id="cb4-11"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#generate out of sample data</span></span>
+<span id="cb4-12">out_of_sample_data <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> fx(n<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span>)</span>
+<span id="cb4-13">X_oos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> out_of_sample_data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb4-14">y_oos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> out_of_sample_data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb4-15"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#use model fitted on in sample data to predict out of sample</span></span>
+<span id="cb4-16">pred_out <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> predict_linear_model(beta_estimates<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model,X <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> X_oos)</span>
+<span id="cb4-17"></span>
+<span id="cb4-18">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, figsize <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span>))</span>
+<span id="cb4-19">ax[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>].scatter(pred_in,y, s<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">8</span>, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span>)</span>
+<span id="cb4-20">ax[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>].scatter(pred_out,y_oos, s<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">8</span>, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span>)</span>
+<span id="cb4-21"></span>
+<span id="cb4-22">ax[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>].set_title(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"In-sample"</span>)</span>
+<span id="cb4-23">ax[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>].set_title(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Out-of-sample"</span>)</span>
+<span id="cb4-24"></span>
+<span id="cb4-25"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> a <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> ax:</span>
+<span id="cb4-26"></span>
+<span id="cb4-27">    a.set_xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Predicted values"</span>)</span>
+<span id="cb4-28">    a.set_ylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Observed values"</span>)</span>
+<span id="cb4-29"></span>
+<span id="cb4-30">plt.tight_layout()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-2/index_files/figure-html/cell-5-output-1.png" width="489" height="488" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>It appears the model aligns well with the data generating process. Let’s try measure the amount of error.</p>
+<p>A common way in which errors are measured is called the mean squared error (MSE). This is taking the average squared difference between the predictions and actual values. Another metric is root mean squared error (RMSE), which is taking the square root of the mean sqauared error. RMSE is nice because it is expressed in the same units as the target so it gives you a better idea of the magitude the error. I will use RMSE for now, though don’t be confused if you see MSE.</p>
+<p>Below we will work out the MSE and RMSE for in-sample values, d, and the MSE and RMSE for values outside of the sample that the model has not been fitted on.</p>
+<div id="ccdc5e44" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#In sample MSE and RMSE</span></span>
+<span id="cb5-2">mse_in <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.mean(((pred_in<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>y)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>))</span>
+<span id="cb5-3">rmse_in <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.sqrt(mse_in)</span>
+<span id="cb5-4"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#out of sample </span></span>
+<span id="cb5-5">mse_out <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.mean(((pred_out<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>y_oos)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>))</span>
+<span id="cb5-6">rmse_out <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.sqrt(mse_out)</span>
+<span id="cb5-7"></span>
+<span id="cb5-8"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"RMSE in sample     -- "</span>,rmse_in)</span>
+<span id="cb5-9"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"RMSE out of sample -- "</span>,rmse_out)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>RMSE in sample     --  0.20937769990435304
+RMSE out of sample --  0.21149902150452704</code></pre>
+</div>
+</div>
+<p>This is one instance of a calculation of the RMSE with one particular sample of the data set d.&nbsp;Lets try learn something by running this many times and looking at average values of in-sample and out-of-sample RMSE.</p>
+<div id="cbbfe195" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#Set a seed so this result is reproducible</span></span>
+<span id="cb7-2">np.random.seed(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)</span>
+<span id="cb7-3">g <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10000</span></span>
+<span id="cb7-4">results_in <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.array([])</span>
+<span id="cb7-5">results_oos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.array([])</span>
+<span id="cb7-6"></span>
+<span id="cb7-7"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> i <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">range</span>(g):</span>
+<span id="cb7-8">    <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#generate in sample data</span></span>
+<span id="cb7-9">    in_sample_data <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> fx(n<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span>)</span>
+<span id="cb7-10">    x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> in_sample_data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb7-11">    y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> in_sample_data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb7-12"></span>
+<span id="cb7-13">    <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#fit model with order p = 3</span></span>
+<span id="cb7-14">    model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> linear_model(y<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>y,X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>x,p <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>)</span>
+<span id="cb7-15">    <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#predict onto in sample data</span></span>
+<span id="cb7-16">    pred_in <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> predict_linear_model(beta_estimates<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model,X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>x)</span>
+<span id="cb7-17"></span>
+<span id="cb7-18">    <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#generate out of sample data</span></span>
+<span id="cb7-19">    out_of_sample_data <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> fx(n<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span>)</span>
+<span id="cb7-20">    X_oos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> out_of_sample_data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb7-21">    y_oos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> out_of_sample_data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb7-22">    <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#use model fitted on in sample data to predict out of sample</span></span>
+<span id="cb7-23">    pred_out <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> predict_linear_model(beta_estimates<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model,X <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> X_oos)</span>
+<span id="cb7-24"></span>
+<span id="cb7-25">    <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#In sample MSE and RMSE</span></span>
+<span id="cb7-26">    mse_in <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.mean(((pred_in<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>y)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>))</span>
+<span id="cb7-27">    rmse_in <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.sqrt(mse_in)</span>
+<span id="cb7-28">    <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#out of sample </span></span>
+<span id="cb7-29">    mse_out <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.mean(((pred_out<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>y_oos)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>))</span>
+<span id="cb7-30">    rmse_out <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.sqrt(mse_out)</span>
+<span id="cb7-31"></span>
+<span id="cb7-32">    results_in <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.append(results_in,rmse_in)</span>
+<span id="cb7-33">    results_oos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.append(results_oos,rmse_out)</span>
+<span id="cb7-34"></span></code></pre></div></div>
+</div>
+<div id="dc99e1a2" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Average in sample error     ---"</span>,np.mean(results_in))   </span>
+<span id="cb8-2"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Average out of sample error ---"</span>,np.mean(results_oos))   </span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Average in sample error     --- 0.2067649036020698
+Average out of sample error --- 0.20762267376840268</code></pre>
+</div>
+</div>
+<p>Notice that the average in-sample error is a bit lower over many samples than average out-of-sample error. Why is this? Because the model is built to minimise the in-sample error, not the out-of-sample error. Thus by fitting the model to in-sample data, it captures some of the paterns on <img src="https://latex.codecogs.com/png.latex?f(x)">, as well as the noise specific to that particular sample. This affects the models ability to predict onto the unseen data.</p>
+<p>The ability of a model to perform well on previousely unseen data, is called generalisation, and it is our ultimate goal to build models that generalise well to unseen data using only the data set d.&nbsp;The technique used to build models that generalise is called cross-validation. Before we cover this, it is important to understand complexity.</p>
+</section>
+<section id="complexity" class="level2">
+<h2 class="anchored" data-anchor-id="complexity">Complexity</h2>
+<p>Complexity refers to the flexibility of a model at representing relationships in data. Models with many different parameters often to be much more flexible, and can thus pick up on much more complicated patterns. In polynomial regression we can increase this flexibility by adding in additional polynomial terms.</p>
+<p>See this in the below example.</p>
+<div id="bca2b158" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1">d <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> fx(n<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">30</span>)</span>
+<span id="cb10-2">x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> d[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb10-3">y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> d[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb10-4">orders <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>]</span>
+<span id="cb10-5"></span>
+<span id="cb10-6">predictions <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> []</span>
+<span id="cb10-7"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> i <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> orders:</span>
+<span id="cb10-8">    model<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>linear_model(y<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>y,X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>x,p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>i)</span>
+<span id="cb10-9">    yhat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> predict_linear_model(beta_estimates<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model, X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>x,p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>i)</span>
+<span id="cb10-10">    predictions.append(yhat)</span></code></pre></div></div>
+</div>
+<div id="dd98ca34" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#plotting </span></span>
+<span id="cb11-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> IPython.core.pylabtools <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> figsize</span>
+<span id="cb11-3"></span>
+<span id="cb11-4">fig,ax  <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, figsize <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span>))</span>
+<span id="cb11-5">xsort <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.sort(x)</span>
+<span id="cb11-6"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">xrange</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.arange(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>,<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.005</span>)</span>
+<span id="cb11-7">Y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.sin(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">xrange</span>)</span>
+<span id="cb11-8"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> i,a <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">enumerate</span>(ax.flat):</span>
+<span id="cb11-9">    a.plot(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">xrange</span>,Y, label <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"f(x)"</span>)</span>
+<span id="cb11-10">    a.scatter(x,y, s<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, alpha <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.7</span>, color <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"magenta"</span>)</span>
+<span id="cb11-11">    a.set_title(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"polynomial order </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>orders[i]<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb11-12">    idx <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.argsort(x)</span>
+<span id="cb11-13">    a.plot(x[idx], predictions[i][idx], color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"red"</span>,linewidth <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span>)</span>
+<span id="cb11-14">    </span>
+<span id="cb11-15">plt.tight_layout()</span>
+<span id="cb11-16">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-2/index_files/figure-html/cell-10-output-1.png" width="489" height="489" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Notice that the higher order polynomial is much more adaptable to the distributions and appears to fit the underlying target function much better. The higher degree of complexity allows this model to approximate this much better than the prior two lower order polynomials that are simpler.</p>
+<p>Does this mean we should just fit the most complex models possible? Let’s look at how these models do out of sample. If we increase the order of our polynomials more and more, what happens to their out-of-sample error?</p>
+<div id="6e459a0b" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1">np.random.seed(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>)</span>
+<span id="cb12-2">in_sample_data <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> fx(n<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">30</span>)</span>
+<span id="cb12-3">x_in_sample <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> in_sample_data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb12-4">y_in_sample <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> in_sample_data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb12-5">out_of_sample_data <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> fx(n<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">30</span>)</span>
+<span id="cb12-6">x_oos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> out_of_sample_data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb12-7">y_oos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> out_of_sample_data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb12-8">orders <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [i <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> i <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">range</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">15</span>)]</span>
+<span id="cb12-9">predictions <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> []</span>
+<span id="cb12-10">error_rmse <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> []</span>
+<span id="cb12-11"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> i <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> orders:</span>
+<span id="cb12-12">    model<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>linear_model(y<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>y_in_sample,X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>x_in_sample,p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>i)</span>
+<span id="cb12-13">    yhat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> predict_linear_model(beta_estimates<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model, X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>x_oos,p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>i)</span>
+<span id="cb12-14">    predictions.append(yhat)</span>
+<span id="cb12-15">    rmse <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.sqrt(np.mean((yhat<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>y_oos)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>))</span>
+<span id="cb12-16">    error_rmse.append(rmse)</span>
+<span id="cb12-17"></span>
+<span id="cb12-18">plt.plot(error_rmse)</span>
+<span id="cb12-19"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#pt that has lowest oos error</span></span>
+<span id="cb12-20">idx <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.argmin(error_rmse)</span>
+<span id="cb12-21">plt.axvline(x<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>idx, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"red"</span>, linestyle<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"--"</span>, linewidth<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.5</span>, label <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Minimum out of sample error"</span>)</span>
+<span id="cb12-22">plt.xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Polynomial order"</span>)</span>
+<span id="cb12-23">plt.ylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"RMSE"</span>)</span>
+<span id="cb12-24">plt.legend()</span>
+<span id="cb12-25">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-2/index_files/figure-html/cell-11-output-1.png" width="575" height="432" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Notice above that increasing the polymial order repeatedly is assoicated with higher out of sample error after about an order 5 polynomial. Here we observe what is known as overfitting, where more complex models are capturing more noise rather than the underlying pattern. In turn they are not generalising as well on unseen data.</p>
+</section>
+<section id="bias-variance-trade-off" class="level2">
+<h2 class="anchored" data-anchor-id="bias-variance-trade-off">Bias-Variance trade off</h2>
+<p>So far we understand that we have a data set d, and we want to use d to extract a pattern from an unknown function <img src="https://latex.codecogs.com/png.latex?f(x)">. We also understand that more complex models, also called more flexible, can fit to to more complicated patterns in data. Lastly, we observed that when we focused on fitting models by minimising in-sample-error that out of sample-error was systematically higher than in-sample-error. Further, increasing complexity further and further appears to result in higher out-of-sample error beyond a certain sweet spot, so worse generalisation.</p>
+<p>Clearly what’s required is a method to tell us when to cap off model complexity so we can keep out-of-sample error to a minimum. Let’s first break down the portion of error arising from how systematically off our model is, and how sensitive our model is to noise. The first part, how systematically off our model is, is referred to as bias. A simpler model, like a straight line predicting a sine wave, tends to be systematically off of the target <img src="https://latex.codecogs.com/png.latex?f(x)">.</p>
+<p>A complex model, will find and fit to more complex patterns in the data, which means that it will also fit more to noise. The component of error arising from a model differing substantially from one data set to another is called the variance. This is because over many data sets, we would observe that the more complex model produces varying different patterns owing to the changes in noise specific to each draw of a data set.</p>
+<p>Let’s show this below over many draws of data in an animation.</p>
+<div id="3fbbaa70" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> matplotlib.animation <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> FuncAnimation, PillowWriter</span>
+<span id="cb13-2"></span>
+<span id="cb13-3">np.random.seed(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)</span>
+<span id="cb13-4"></span>
+<span id="cb13-5">X <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.linspace(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">300</span>)</span>
+<span id="cb13-6"></span>
+<span id="cb13-7">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, figsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>))</span>
+<span id="cb13-8"></span>
+<span id="cb13-9"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">def</span> animate(i):</span>
+<span id="cb13-10"></span>
+<span id="cb13-11">    data <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> fx(n<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">40</span>)</span>
+<span id="cb13-12">    y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb13-13">    x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> data[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb13-14"></span>
+<span id="cb13-15">    orders <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">12</span>]</span>
+<span id="cb13-16"></span>
+<span id="cb13-17">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> i <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">range</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>):</span>
+<span id="cb13-18">        a <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> ax[i]</span>
+<span id="cb13-19">        p <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> orders[i]</span>
+<span id="cb13-20"></span>
+<span id="cb13-21">        a.clear()</span>
+<span id="cb13-22"></span>
+<span id="cb13-23">        model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> linear_model(y<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>y, X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>x, p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>p)</span>
+<span id="cb13-24">        pred <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> predict_linear_model(</span>
+<span id="cb13-25">            beta_estimates<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model, X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>X, p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>p</span>
+<span id="cb13-26">        )</span>
+<span id="cb13-27"></span>
+<span id="cb13-28">        a.plot(X, np.sin(X), color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"True function"</span>)</span>
+<span id="cb13-29">        a.plot(X, pred, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"red"</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Fitted model"</span>)</span>
+<span id="cb13-30">        a.scatter(x, y, s<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.4</span>)</span>
+<span id="cb13-31"></span>
+<span id="cb13-32">        a.set_title(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Polynomial order: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>p<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb13-33">        a.set_ylim(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)</span>
+<span id="cb13-34">        a.legend()</span>
+<span id="cb13-35"></span>
+<span id="cb13-36">animation <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> FuncAnimation(fig, animate, frames<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>, interval<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">500</span>)</span>
+<span id="cb13-37"></span>
+<span id="cb13-38">animation.save(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"variance.gif"</span>, writer<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>PillowWriter(fps<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>))</span>
+<span id="cb13-39">plt.close(fig)</span></code></pre></div></div>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-2/variance.gif" class="img-fluid figure-img"></p>
+<figcaption>Illustration of model variance</figcaption>
+</figure>
+</div>
+<p>Notice that over many draws, the more complex higher order polynomial changes in shape substantially, while the simpler lower order polynomial remains in a more consistent shape. The more complex model is fitting to more to the noise specific to each draw of data. Clearly the simpler model is less sensitive to noise. on the other hand more flexible models often exhibit lower bias but higher variance.</p>
+<p>This is an important consideration, because in reality we will have only one instance of a data set with a particular level of nosie specific to it, and not the luxury of observing this noise over many data sets. Overall, this highlights that there is an appreciable risk of overfitting to any particular data set.</p>
+<p>Let’s try decompose the out of sample error into the component of error arising from bias and component of error arising from variance.</p>
+<p>We like to think of error in terms of expected mean squared error. Breaking this down into the error arising from bias and variance we can get to,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Ctext%7BExpected%20MSE%7D%20=%20%5Ctext%7BBias%7D%5E2%20+%20%5Ctext%7BVariance%7D%20+%20%5Csigma%5E2_%5Cepsilon%0A"></p>
+<p>We can break this down more mathematically in the following way,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cmathbb%7BE%7D%5Cleft%5B(y-%5Chat%7Bf%7D(x))%5E2%5Cright%5D%0A=%0A%5Cunderbrace%7B%5Cleft(%5Cmathbb%7BE%7D%5B%5Chat%7Bf%7D(x)%5D-f(x)%5Cright)%5E2%7D_%7B%5Ctext%7BBias%7D%5E2%7D%0A+%0A%5Cunderbrace%7B%5Cmathbb%7BE%7D%5Cleft%5B(%5Chat%7Bf%7D(x)-%5Cmathbb%7BE%7D%5B%5Chat%7Bf%7D(x)%5D)%5E2%5Cright%5D%7D_%7B%5Ctext%7BVariance%7D%7D%0A+%0A%5Cunderbrace%7B%5Csigma%5E2_%5Cepsilon%7D_%7B%5Ctext%7BIrreducible%20error%7D%7D%0A"></p>
+<p>The first term represents the bias because is describes how systematically off <img src="https://latex.codecogs.com/png.latex?%5Chat%7Bf%7D(x)"> is from <img src="https://latex.codecogs.com/png.latex?f(x)">. The second represents the variance as it captures how much <img src="https://latex.codecogs.com/png.latex?%5Chat%7Bf%7D(x)"> deviates from the expected value of <img src="https://latex.codecogs.com/png.latex?%5Chat%7Bf%7D(x)">. The irreducible error refers to noise in the data that the model cannot account for.</p>
+<p>Let’s estimate these above values over many samples, and take the expected values of the error arising from the bias and the variance.</p>
+<div id="75bd9828" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#objects from the above chunks used</span></span>
+<span id="cb14-2">np.random.seed(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)</span>
+<span id="cb14-3">G <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span> <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#number of samples run for</span></span>
+<span id="cb14-4">orders <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [i <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> i <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">range</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">14</span>)]</span>
+<span id="cb14-5"></span>
+<span id="cb14-6"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#out of sample data</span></span>
+<span id="cb14-7">x_oos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.linspace(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span>)</span>
+<span id="cb14-8">Y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.sin(x_oos)</span>
+<span id="cb14-9">error <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> []</span>
+<span id="cb14-10">bias_dat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> []</span>
+<span id="cb14-11">var_dat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> []</span>
+<span id="cb14-12"></span>
+<span id="cb14-13"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> p <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> orders:</span>
+<span id="cb14-14">    predictions <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> []</span>
+<span id="cb14-15">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> g <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">range</span>(G):</span>
+<span id="cb14-16"></span>
+<span id="cb14-17">        <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#generate data</span></span>
+<span id="cb14-18">        dat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> fx(n<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">80</span>)</span>
+<span id="cb14-19">        x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> dat[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb14-20">        y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> dat[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb14-21">        model<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>linear_model(y<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>y,X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>x,p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>p)</span>
+<span id="cb14-22">        yhat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> predict_linear_model(beta_estimates<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model, X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>x_oos,p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>p)</span>
+<span id="cb14-23">        predictions.append(yhat)</span>
+<span id="cb14-24">    mean_yhat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.mean(predictions, axis<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>) <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#take average across columns so you get average fx per draw</span></span>
+<span id="cb14-25">    bias2 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (mean_yhat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> Y)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span></span>
+<span id="cb14-26">    variance <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.mean((predictions <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> mean_yhat)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, axis<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>)</span>
+<span id="cb14-27">    bias_dat.append(np.mean(bias2))</span>
+<span id="cb14-28">    var_dat.append(np.mean(variance))</span></code></pre></div></div>
+</div>
+<div id="910eb3f2" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1">bias <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.array(bias_dat)</span>
+<span id="cb15-2">variance <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.array(var_dat)</span>
+<span id="cb15-3">noise <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.full(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">len</span>(orders), <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.2</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)</span>
+<span id="cb15-4"></span>
+<span id="cb15-5">mse <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> bias <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> variance <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> noise</span>
+<span id="cb15-6"></span>
+<span id="cb15-7">plt.figure(figsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">8</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>))</span>
+<span id="cb15-8"></span>
+<span id="cb15-9">plt.stackplot(</span>
+<span id="cb15-10">    orders, noise, bias, variance,</span>
+<span id="cb15-11">    labels<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Irreducible error"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Squared bias"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Variance"</span>],</span>
+<span id="cb15-12">    alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.4</span></span>
+<span id="cb15-13">)</span>
+<span id="cb15-14"></span>
+<span id="cb15-15">plt.plot(orders, mse, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Expected MSE"</span>)</span>
+<span id="cb15-16"></span>
+<span id="cb15-17">plt.xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Polynomial order"</span>)</span>
+<span id="cb15-18">plt.ylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Error"</span>)</span>
+<span id="cb15-19">plt.xticks(orders)</span>
+<span id="cb15-20">plt.legend()</span>
+<span id="cb15-21">plt.tight_layout()</span>
+<span id="cb15-22">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-2/index_files/figure-html/cell-14-output-1.png" width="790" height="389" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Observe above that for the simpler models, with lower order polynomials, the bias accounts for a larger component of the error. This appears to be minimised from around order 3 or 4. As models become more complex the portion of error arising due to variance increases.</p>
+<p>This bias variance trade off tells us that we want to achieve a careful balance on model complexity in order for models to generalise to unseen data. The key method to avoid overfitting is call cross validation.</p>
+</section>
+<section id="cross-validation" class="level2">
+<h2 class="anchored" data-anchor-id="cross-validation">Cross validation</h2>
+<p>One of the biggest challenges in avoiding overfitting is that we have only our data set d, and we do not get to train our model on the unseen data set that our model is purposed towards predicting on.</p>
+<p>For this reason, we generally partition our data into what is called a training set and a test set, to try replicate the actual purpose of the model we are building. A common rule of thumb is reserving 80% of d to training and 20% of d to testing. Then you fit models on the training set, and assess them on the test set to arrive at a fair assessment of your model. This is called holdout validation, because you holdout a test for assessment.</p>
+<p>The above approach describes how one conducts a fair assessment of a model. But there is a much better way of doing model selection on the training set, known as cross validation. There are a few steps in Cross-validation. First you parition the training data into several sets. Often 5 sets, which is called five fold cross validation. Then you treat each of these sets as its own holdout. You will fit your model on 4 of the 5 sets, and evaluate on the single holdout, and compute the error. Subsequently, you move on to one of the other sets to be the holdout and the prior holdout is included back into the training. Then you fit a model again on the training sets and predict onto, new holdout and compute the error again. You repeatedly do this until every set has had the opportunity to be a holdout set, and you compute the average error across all holdouts for every candidate model you are evaluating.</p>
+<p>Why does cross validation work? When we divide up the sets and use each one as a holdout, we reveal whether a models prediction is due to it being particularly lucky on the holdout set. Perhaps the holdout was particularly easy for one specific model to predict given that it was fitted on a particular subset of the data. By using multiple holdouts we reduce this risk.</p>
+<p>In the below code, let’s first set up a holdout evaluation for the purposes of comparing performance. We will use a 80% training and 20% test set. Then we will perform five fold cross validation on the training set to choose the best model.</p>
+<div id="3a204e75" class="cell" data-execution_count="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1">np.random.seed(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)</span>
+<span id="cb16-2">n  <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span></span>
+<span id="cb16-3">dat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> fx(n<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>n)</span>
+<span id="cb16-4"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#ranomd split for trainig data</span></span>
+<span id="cb16-5">train_idx <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.random.choice(n,size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">int</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.8</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>n), replace<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">False</span>)</span>
+<span id="cb16-6"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#random split for test data</span></span>
+<span id="cb16-7">test_idx <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.setdiff1d(np.arange(n),train_idx)</span>
+<span id="cb16-8"></span>
+<span id="cb16-9"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#segment train and testing data</span></span>
+<span id="cb16-10">train_dat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> dat[train_idx,:]</span>
+<span id="cb16-11">test_dat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> dat[test_idx,:]</span></code></pre></div></div>
+</div>
+<p>Next let’s begining builing our cross validaiton folds for the training data.</p>
+<div id="ffb01127" class="cell" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#This next chunk will focus on splitting in to K = 5 folds</span></span>
+<span id="cb17-2">ntrain <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">len</span>(train_dat)</span>
+<span id="cb17-3">K <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span></span>
+<span id="cb17-4">idx <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.random.permutation(ntrain)</span>
+<span id="cb17-5">folds <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.array_split(idx, K)</span>
+<span id="cb17-6"></span>
+<span id="cb17-7"></span></code></pre></div></div>
+</div>
+<div id="84b8a2a3" class="cell" data-execution_count="16">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1">orders <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [i <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> i <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">range</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">14</span>)]</span>
+<span id="cb18-2"></span>
+<span id="cb18-3">model_performance <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> []</span>
+<span id="cb18-4"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> p <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> orders:</span>
+<span id="cb18-5">    modelp_errors <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> []</span>
+<span id="cb18-6">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> fold  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> folds:</span>
+<span id="cb18-7">        train_set_idx <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.setdiff1d(idx, fold)</span>
+<span id="cb18-8">        train <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> train_dat[train_set_idx,:]</span>
+<span id="cb18-9">        testk <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> train_dat[fold]</span>
+<span id="cb18-10"></span>
+<span id="cb18-11">        ytrain <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> train[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb18-12">        xtrain <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> train[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb18-13">        ytest <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> testk[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb18-14">        xtest <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> testk[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb18-15"></span>
+<span id="cb18-16">        <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#fit model </span></span>
+<span id="cb18-17">        model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> linear_model(y<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>ytrain,X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>xtrain, p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>p)</span>
+<span id="cb18-18">        <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#predict onto test set </span></span>
+<span id="cb18-19">        pred <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> predict_linear_model(beta_estimates<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model, X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>xtest,p <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> p)</span>
+<span id="cb18-20">        <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#calculate MSE </span></span>
+<span id="cb18-21">        MSE <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.mean((pred<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>ytest)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)</span>
+<span id="cb18-22">        modelp_errors.append(MSE)</span>
+<span id="cb18-23">    kfold_mse <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.mean(modelp_errors)</span>
+<span id="cb18-24">    model_performance.append(kfold_mse)</span></code></pre></div></div>
+</div>
+<div id="b39a4023" class="cell" data-execution_count="17">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1">plt.plot(model_performance)</span>
+<span id="cb19-2">xmin <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.argmin(model_performance)</span>
+<span id="cb19-3">plt.xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Polynomial order"</span>)</span>
+<span id="cb19-4">plt.axvline(x<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>xmin, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"red"</span>, linestyle<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"--"</span>, linewidth<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.5</span>, label <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Minimum cross validation error"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-2/index_files/figure-html/cell-18-output-1.png" width="547" height="432" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The results of the above cross validation suggest that polynomial order = 5 is the best choice out of our candidate model set. Lets now predict onto the holdout set to assess the outcome of this process overall.</p>
+<div id="d7671205" class="cell" data-execution_count="18">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1">yholdout <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> test_dat[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb20-2">xholdout <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> test_dat[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb20-3"></span>
+<span id="cb20-4">ytrain <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> train_dat[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb20-5">xtrain <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> train_dat[:,<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb20-6"></span>
+<span id="cb20-7"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#fit best model to full training data</span></span>
+<span id="cb20-8">model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> linear_model(y<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>ytrain, X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>xtrain, p <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span>)</span>
+<span id="cb20-9">yhat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> predict_linear_model(beta_estimates<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model,X<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>xholdout,p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span>)</span>
+<span id="cb20-10"></span>
+<span id="cb20-11">MSE <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.mean((yhat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> yholdout)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)</span>
+<span id="cb20-12"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Cross validation MSE -- "</span>,model_performance[xmin])</span>
+<span id="cb20-13"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Test set MSE         -- "</span>,MSE)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Cross validation MSE --  0.04300015866578137
+Test set MSE         --  0.037061147358509086</code></pre>
+</div>
+</div>
+<p>Our test set MSE in this instance is very similar to our cross validation error, suggesting that the cross validation analysis chose a good model. Take a moment to consider how amazing this is. This method allows us to identify the right model to predict onto unseen data using only the data set d.&nbsp;With this approach we can infer and predict onto data we have never observed.</p>
+</section>
+<section id="final-thoughts" class="level2">
+<h2 class="anchored" data-anchor-id="final-thoughts">Final thoughts</h2>
+<p>There are a few practical issues worth keeping in mind not covered above.</p>
+<section id="data-leakage-is-often-a-bigger-problem-than-overfitting" class="level3">
+<h3 class="anchored" data-anchor-id="data-leakage-is-often-a-bigger-problem-than-overfitting">Data leakage is often a bigger problem than overfitting</h3>
+<p>Data leakage occurs when information from the test set is included in training, leading to deceptively good performance. This can sneak its way into your learning problem in surprising ways. One is through standardisation. When you standardise, you use the the mean and standard deviation to convert the data into a common unit. However, this can ingrain information from the test set into training, leading to deceptive performance.</p>
+<p>Always think carefully about the data leakage risk specific to your problem.</p>
+</section>
+<section id="random-cross-validation-is-not-always-appropriate." class="level3">
+<h3 class="anchored" data-anchor-id="random-cross-validation-is-not-always-appropriate.">Random cross-validation is not always appropriate.</h3>
+<p>Random shuffling of data points into partiation for validation is inappropriate when dealing with time series data. With time series data there are time dependent trends that cause data leakage when shuffling points randomly. Rather, partition data sets chronologically for time series data.</p>
+</section>
+<section id="the-test-set-is-a-finite-resource." class="level3">
+<h3 class="anchored" data-anchor-id="the-test-set-is-a-finite-resource.">The test set is a finite resource.</h3>
+<p>Try to think carefully about how viewing your test set performance will affect your own biases. This surprises people, but often your decisions about modelling the data can be influenced by out-of-sample performance. As soon as this happens your test set is invalidated. Its best practice that modelling decisions need to be made independently of the test set. Fit on the cross validation sets, and peek infrequently at the test set when absolutely necessary and you are done.</p>
+</section>
+<section id="start-with-a-simple-baseline." class="level3">
+<h3 class="anchored" data-anchor-id="start-with-a-simple-baseline.">Start with a simple baseline.</h3>
+<p>Something often forgotten is beginning sith a baseline model. Its good practice to begin a simpler model to get an idea of the kind of performance you should expect. Often you are required to try a lot of things, and your model becomes more complex as a project continues. If you start complex, you may be left with a mess later on.</p>
+</section>
+<section id="modelling-is-vital-but-feature-engineering-gets-you-that-much-further." class="level3">
+<h3 class="anchored" data-anchor-id="modelling-is-vital-but-feature-engineering-gets-you-that-much-further.">Modelling is vital but feature engineering gets you that much further.</h3>
+<p>Once you follow best practice principles like the above, you will arrive at a fairly good model. If you begin entering competition like the ones on the website Kaggle, you observe that many people settle around a certain performance level of their models and a select few will get models just a bit better than this, and it is these people who win the competition.</p>
+<p>A major reason this happens is feature engineering. For any data set, assume there is a given level of signal that indicates information about <img src="https://latex.codecogs.com/png.latex?f(x)">. It’s your job to extract this signal through the use of data features already present in the data and the creation of new features. There are many ways to produce new features to indicate direct information about <img src="https://latex.codecogs.com/png.latex?f(x)">. Our polynomial regression function for example uses exponents of x.</p>
+</section>
+</section>
+<section id="what-we-have-learnt" class="level2">
+<h2 class="anchored" data-anchor-id="what-we-have-learnt">What we have learnt</h2>
+<p>In this post we explored the learning problem, where our objective is to approximate an unknown target function <img src="https://latex.codecogs.com/png.latex?f(x)"> with limited information.</p>
+<p>We observed that minimising in-sample error does not necessarily lead to good out-of-sample error. As models became more flexible, their potential to fit to noise specific to that training sample increases. We learnt that the trade off governing this balance is known as the bias variance trade off. Simpler models exhibit greater bias and are a larger part of their error is due to being systematically different from target. More complex models can exhibit lower bias but more variance over different samples due to overfitting to noise.</p>
+<p>Lastly, we learnt of a key technique in machine learning that helps us choose the appropriate model, cross validation. We implemented this from first principles and assessed performance to choose an appropriate model from our data generating process.</p>
+<p>Here we considerd this problem in the context of a simple target function with noise, and polynomial regression. However, the principles covered here extend to machine learning problems broadly. In the next post we will explore how to implement really powerful tree based techniques.</p>
+
+
+</section>
+
+ ]]></description>
+  <category>Python</category>
+  <category>MLREALFAST</category>
+  <category>First Principles</category>
+  <guid>https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-2/</guid>
+  <pubDate>Fri, 18 Dec 2026 22:00:00 GMT</pubDate>
+</item>
 <item>
   <title>ML Real Fast Part 1: Linear Methods</title>
   <dc:creator>Matthew Russell</dc:creator>
@@ -1062,7 +2821,7 @@ font-style: inherit;">"Predicted values"</span>)</span>
   <category>MLREALFAST</category>
   <category>First Principles</category>
   <guid>https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-1/</guid>
-  <pubDate>Sat, 28 Nov 2026 22:00:00 GMT</pubDate>
+  <pubDate>Sun, 13 Dec 2026 22:00:00 GMT</pubDate>
   <media:content url="https://matt-russell-code.github.io/MatthewRussell/posts/ml-real-fast-1/thumbnail.png" medium="image" type="image/png" height="113" width="144"/>
 </item>
 </channel>

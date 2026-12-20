@@ -1,1 +1,13 @@
 /* css styles */
+.cell-output-display img {
+    max-width: 100%;
+    height: auto;
+}
+
+.cell-output-display {
+    overflow: visible;
+}
+
+.cell-output {
+    overflow: visible;
+}
